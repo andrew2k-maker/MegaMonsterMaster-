@@ -27,9 +27,16 @@
         <button id="start-button" type="button" disabled>Mit Begleiter starten</button>
         <small id="boot-status">Initialisiere Spielwelt …</small>
       </section>
+      <section id="capture-panel" class="capture-panel hidden" aria-live="polite">
+        <strong>Ein neues Tier gehört zu deiner Geschichte</strong>
+        <p id="capture-hint">Der Fuchs hat Vertrauen gefasst. Wie soll er heißen?</p>
+        <input id="animal-name" class="name-input" type="text" maxlength="20" minlength="2" placeholder="Name des Fuchses" aria-label="Name des gezähmten Fuchses" />
+        <button id="animal-name-button" type="button">Namen bestätigen</button>
+      </section>
       <section id="hud" aria-live="polite">
         <strong>MegaMonsterMaster</strong>
         <span id="hud-message">Erkunde die Umgebung.</span>
+        <small id="roster-count">Team: 0/3 zusätzliche Tiere · Refugium: 0</small>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
