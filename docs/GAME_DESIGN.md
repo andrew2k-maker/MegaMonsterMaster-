@@ -19,6 +19,25 @@ Der Spieler lebt in **Dämmerhain**, einer Grenzsiedlung am Rand des Grünen Bec
 5. Echo im Schacht: Dungeon, Umwelt-Rätsel und Bosswesen.
 6. Meridian-Frage: erste Fraktionsentscheidung mit sichtbaren Folgen.
 
+## Namen, Bindung und Tierverwaltung
+
+### Namensgebung
+- Zu Spielbeginn legt der Spieler seinen eigenen Namen fest.
+- Bei der Wahl des dauerhaften Hauptbegleiters (Hund oder Katze) vergibt der Spieler sofort dessen Namen.
+- Andere Tiere erhalten erst nach erfolgreicher Zähmung bzw. Aufnahme ins eigene Team einen frei wählbaren Namen.
+- Namen sind Teil der Bindung und werden in Dialogen, Statusanzeigen und Interaktionen verwendet.
+
+### Zähmung und Einfangen mit der Leine
+Es gibt keine Fangbälle. Tiere werden mit einer Leine eingefangen bzw. zur Begleitung bewegt. Das ist ein aktiver Spielablauf und kein bloßer Knopfdruck: Verhalten, Scheu, Aggression, Vertrauen, Abstand und die jeweilige Umgebung beeinflussen den Erfolg. Je nach Tierart können unterschiedliche Vorgehensweisen nötig sein. Die Leine soll respektvoll und glaubwürdig eingesetzt werden; seltene oder scheue Tiere erfordern Geduld, Beobachtung und Vorbereitung.
+
+### Aktives Team und Tierrefugium
+- Das aktive Team umfasst höchstens **drei zusätzliche Tiere plus den dauerhaften Hauptbegleiter**.
+- Der Hauptbegleiter zählt nicht gegen die drei Plätze für weitere Tiere und kann nicht abgelegt werden.
+- Weitere gesammelte Tiere werden in einem später freischaltbaren **Tierrefugium** untergebracht.
+- Im Refugium können Tiere abgelegt, ins aktive Team aufgenommen und mit anderen Teamtieren getauscht werden.
+- Das Refugium entwickelt sich mit dem Spielfortschritt: vom einfachen Gehege mit Unterstand zu einer gepflegten Anlage mit passenden Lebensräumen, Beschäftigung, Pflege und Trainingsmöglichkeiten.
+- Tiere im Refugium sollen sichtbar und lebendig sein, nicht nur als Inventar-Einträge existieren.
+
 ## Kernschleife
 Erkunden → Hinweise und Ressourcen finden → Kreaturen begegnen → Vertrauen aufbauen oder taktisch kämpfen → Team/Ausrüstung verbessern → neue Wege und Bauoptionen freischalten → Entscheidungen treffen.
 
