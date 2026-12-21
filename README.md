@@ -9,6 +9,7 @@ Ein eigenständiges 3D-Monster-RPG für den Browser: klassisches Abenteuergefüh
 - Kleine überwucherte Testregion mit Ruinen, Wasserlauf und Signalfragment
 - Eröffnungswahl des dauerhaften Hauptbegleiters: Hund oder Katze
 - Erste 3D-Begleiterdarstellung, die dem Spieler folgt
+- Spieler- und Begleiternamen mit lokaler Profilspeicherung
 - Erste Interaktion mit E
 
 ## Lokal starten
@@ -26,6 +27,9 @@ Der Spieler lebt in Dämmerhain, einer Grenzsiedlung am Rand des Grünen Beckens
 
 ## Begleiter- und Kreaturenstil
 Zu Beginn wählt der Spieler einen Hund oder eine Katze als dauerhaften, nicht sammelbaren Hauptbegleiter. Weitere Kreaturen orientieren sich überwiegend an echten Tierarten und bleiben in Körperbau und Verhalten klar tierisch erkennbar. Fantastische Elemente werden sparsam und nachvollziehbar eingesetzt.
+
+## Tierverwaltung
+Das aktive Team bietet Platz für maximal drei zusätzliche Tiere neben dem dauerhaften Hauptbegleiter. Weitere erfolgreich gezähmte Tiere werden im Tierrefugium verwaltet. Die zugehörige Teamlogik liegt in `src/game/systems/animalRoster.ts`.
 
 ## Grundsatz
 Eigene Figuren, Kreaturen, Namen, Welt, Dialoge, Musik und Assets. Genre-Inspirationen werden nicht als konkrete geschützte Inhalte kopiert.
