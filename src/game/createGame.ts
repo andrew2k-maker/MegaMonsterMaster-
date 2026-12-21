@@ -235,6 +235,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   companion.setPosition(2, 0, 19);
   companion.enabled = false;
   let companionChoice: 'dog' | 'cat' | null = null;
+  type CompanionMode = 'follow' | 'wait' | 'recall';
+  let companionMode: CompanionMode = 'follow';
+  let companionRecallBoost = 0;
 
   const wildFox = new pc.Entity('Wild fox');
   const foxCoat = makeMaterial(new pc.Color(0.62, 0.25, 0.10));
@@ -654,6 +657,15 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
 
     const interactPressed = keyboard.wasPressed(pc.KEY_E) || touchInteract;
     touchInteract = false;
+    if (companion.enabled && keyboard.wasPressed(pc.KEY_F)) {
+      companionMode = companionMode === 'wait' ? 'follow' : 'wait';
+      if (message) message.textContent = companionMode === 'wait' ? 'Dein Begleiter wartet hier.' : 'Dein Begleiter folgt dir wieder.';
+    }
+    if (companion.enabled && keyboard.wasPressed(pc.KEY_R)) {
+      companionMode = 'recall';
+      companionRecallBoost = 2.5;
+      if (message) message.textContent = 'Du rufst deinen Begleiter zu dir.';
+    }
     if (keyboard.wasPressed(pc.KEY_T) && !dialogueOpen) {
       teamPanel?.classList.toggle('hidden');
       renderTeamPanel();
@@ -706,7 +718,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
 
     const playerPos = player.getPosition();
     const playerYaw = player.getEulerAngles().y * Math.PI / 180;
-    const companionTarget = new pc.Vec3(
+    const companionTarget = companionMode === 'wait' ? companion.getPosition().clone() : new pc.Vec3(
       playerPos.x - Math.sin(playerYaw) * 2.15 + Math.cos(playerYaw) * 0.55,
       0,
       playerPos.z - Math.cos(playerYaw) * 2.15 - Math.sin(playerYaw) * 0.55,
@@ -716,11 +728,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const followDz = companionTarget.z - companionCurrent.z;
     const followDistance = Math.hypot(followDx, followDz);
     const playerSpeed = companionMoving ? (keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5) : 0;
-    // Catch up decisively when left behind; otherwise use bounded movement instead of rubber-band drifting.
-    if (followDistance > 11) {
+    companionRecallBoost = Math.max(0, companionRecallBoost - dt);
+    // Wait is a true stay command; recall temporarily increases speed and closes the gap decisively.
+    if (companionMode !== 'wait' && followDistance > 11) {
       companion.setPosition(companionTarget);
-    } else if (followDistance > 0.12) {
-      const followSpeed = Math.max(3.2, playerSpeed * 1.18) * (followDistance > 4 ? 1.35 : 1);
+    } else if (companionMode !== 'wait' && followDistance > 0.12) {
+      const followSpeed = Math.max(3.2, playerSpeed * 1.18) * (followDistance > 4 ? 1.35 : 1) * (companionRecallBoost > 0 ? 2.1 : 1);
       const step = Math.min(followDistance, followSpeed * dt);
       companion.setPosition(companionCurrent.x + followDx / followDistance * step, 0, companionCurrent.z + followDz / followDistance * step);
       companion.lookAt(playerPos.x, 0, playerPos.z);
