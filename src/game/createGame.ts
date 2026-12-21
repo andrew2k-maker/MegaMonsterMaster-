@@ -99,6 +99,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const creamMat = makeMaterial(new pc.Color(0.82, 0.70, 0.51));
   const catMat = makeMaterial(new pc.Color(0.34, 0.32, 0.29));
   const petParts: pc.Entity[] = [];
+  let touchInteract = false;
+  let touchLeash = false;
+  const touchDirections = new Set<string>();
   function petPart(name: string, type: PrimitiveType, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
     const part = new pc.Entity(name);
     part.addComponent('render', { type, material });
@@ -112,7 +115,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const companionHead = petPart('Head', 'sphere', new pc.Vec3(0, 0.85, -0.62), new pc.Vec3(0.72, 0.7, 0.68), creamMat);
   petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
-  petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
+  const companionTail = petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
   app.root.addChild(companion);
   companion.setPosition(2, 0, 19);
   companion.enabled = false;
@@ -439,6 +442,26 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const forward = new pc.Vec3();
   const right = new pc.Vec3();
   const movement = new pc.Vec3();
+  const frameDelta = new pc.Vec3();
+  const touchControls = document.querySelector<HTMLElement>('#touch-controls');
+  const touchMoveButtons = document.querySelectorAll<HTMLButtonElement>('[data-touch-move]');
+  touchMoveButtons.forEach((button) => {
+    const direction = button.dataset.touchMove;
+    if (!direction) return;
+    button.addEventListener('pointerdown', (event) => { event.preventDefault(); touchDirections.add(direction); button.setPointerCapture(event.pointerId); });
+    const release = () => touchDirections.delete(direction);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+  });
+  document.querySelector<HTMLButtonElement>('#touch-interact')?.addEventListener('click', () => { touchInteract = true; });
+  const touchLeashButton = document.querySelector<HTMLButtonElement>('#touch-leash');
+  touchLeashButton?.addEventListener('pointerdown', (event) => { event.preventDefault(); touchLeash = true; touchLeashButton.setPointerCapture(event.pointerId); });
+  const releaseTouchLeash = () => { touchLeash = false; };
+  touchLeashButton?.addEventListener('pointerup', releaseTouchLeash);
+  touchLeashButton?.addEventListener('pointercancel', releaseTouchLeash);
+  touchLeashButton?.addEventListener('lostpointercapture', releaseTouchLeash);
+  document.querySelector<HTMLButtonElement>('#touch-team')?.addEventListener('click', () => { teamPanel?.classList.toggle('hidden'); renderTeamPanel(); });
   app.on('update', (dt: number) => {
     elapsed += dt;
     crystal.rotate(0, dt * 38, 0);
@@ -451,6 +474,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       return;
     }
 
+    const interactPressed = keyboard.wasPressed(pc.KEY_E) || touchInteract;
+    touchInteract = false;
     if (keyboard.wasPressed(pc.KEY_T) && !dialogueOpen) {
       teamPanel?.classList.toggle('hidden');
       renderTeamPanel();
@@ -468,32 +493,38 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       }
       return;
     }
-    const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
-    const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
+    const x = (keyboard.isPressed(pc.KEY_D) || touchDirections.has('right') ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) || touchDirections.has('left') ? 1 : 0);
+    const z = (keyboard.isPressed(pc.KEY_S) || touchDirections.has('down') ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) || touchDirections.has('up') ? 1 : 0);
     movement.set(x, 0, z);
     if (movement.lengthSq() > 0) {
       movement.normalize();
       const radians = yaw * Math.PI / 180;
       forward.set(-Math.sin(radians), 0, -Math.cos(radians));
       right.set(Math.cos(radians), 0, -Math.sin(radians));
-      const delta = new pc.Vec3();
-      delta.add(forward.clone().mulScalar(-movement.z));
-      delta.add(right.clone().mulScalar(movement.x));
+      frameDelta.copy(forward).mulScalar(-movement.z);
+      frameDelta.add(right.clone().mulScalar(movement.x));
       const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
-      player.translate(delta.mulScalar(speed * dt));
+      player.translate(frameDelta.clone().mulScalar(speed * dt));
       const boundedPosition = player.getPosition();
       player.setPosition(new pc.Vec3(
         Math.max(-48, Math.min(48, boundedPosition.x)),
         boundedPosition.y,
         Math.max(-48, Math.min(48, boundedPosition.z)),
       ));
-      player.setEulerAngles(0, Math.atan2(delta.x, delta.z) * 180 / Math.PI, 0);
+      player.setEulerAngles(0, Math.atan2(frameDelta.x, frameDelta.z) * 180 / Math.PI, 0);
     }
 
     const playerPos = player.getPosition();
-    const companionTarget = new pc.Vec3(playerPos.x + 1.4, Math.sin(elapsed * 3) * 0.06, playerPos.z + 1.5);
-    companion.setPosition(companionTarget);
+    const companionTarget = new pc.Vec3(playerPos.x + 1.4, Math.sin(elapsed * 5) * 0.045, playerPos.z + 1.5);
+    const companionCurrent = companion.getPosition();
+    const followBlend = Math.min(1, dt * 7);
+    companion.setPosition(
+      companionCurrent.x + (companionTarget.x - companionCurrent.x) * followBlend,
+      companionCurrent.y + (companionTarget.y - companionCurrent.y) * followBlend,
+      companionCurrent.z + (companionTarget.z - companionCurrent.z) * followBlend,
+    );
     companion.lookAt(playerPos.x, 0, playerPos.z);
+    companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, 0);
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
       playerPos.x + Math.sin(radians) * distance,
@@ -522,7 +553,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       if (message) message.textContent = trustText[foxTrust];
       if (foxTrust >= 3 && captureHint) captureHint.textContent = 'Vertrauen aufgebaut. Halte L gedrückt, um die Leine ruhig anzulegen.';
     }
-    if (nearFox && foxTrust >= 3 && keyboard.isPressed(pc.KEY_L)) {
+    if (nearFox && foxTrust >= 3 && (keyboard.isPressed(pc.KEY_L) || touchLeash)) {
       leashProgress = Math.min(1.5, leashProgress + dt);
       message && (message.textContent = `Leine ruhig halten … ${Math.round((leashProgress / 1.5) * 100)} %`);
       if (leashProgress >= 1.5) {
