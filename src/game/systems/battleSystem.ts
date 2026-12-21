@@ -1,4 +1,4 @@
-export type BattleAction = 'strike' | 'guard' | 'bond' | 'pulse';
+export type BattleAction = 'strike' | 'guard' | 'bond' | 'pulse' | 'salve';
 
 export interface Combatant {
   name: string;
@@ -77,6 +77,11 @@ export function performPlayerAction(state: BattleState, action: BattleAction): B
     next.bondUsed = true;
     next.player.hp = Math.min(next.player.maxHp, next.player.hp + 10);
     next.message = 'Du stärkst eure Bindung. 10 Trefferpunkte regeneriert.';
+  } else if (action === 'salve') {
+    if (next.player.hp >= next.player.maxHp) return state;
+    const restored = Math.min(24, next.player.maxHp - next.player.hp);
+    next.player.hp += restored;
+    next.message = `Heilsalbe angewendet: ${restored} Trefferpunkte regeneriert.`;
   } else {
     if (!next.pulseReady) return state;
     next.pulseReady = false;
