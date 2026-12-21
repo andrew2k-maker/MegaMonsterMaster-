@@ -1,4 +1,5 @@
 import * as pc from 'playcanvas';
+import { createEmptyRoster, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 
 export interface GameRuntime {
   start(): void;
@@ -105,6 +106,38 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   companion.enabled = false;
   let companionChoice: 'dog' | 'cat' | null = null;
 
+  const wildFox = new pc.Entity('Wild fox');
+  const foxCoat = makeMaterial(new pc.Color(0.62, 0.25, 0.10));
+  const foxCream = makeMaterial(new pc.Color(0.88, 0.72, 0.52));
+  const foxDark = makeMaterial(new pc.Color(0.16, 0.12, 0.10));
+  function foxPart(name: string, type: string, pos: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
+    const part = new pc.Entity(name);
+    part.addComponent('render', { type, material });
+    part.setLocalPosition(pos);
+    part.setLocalScale(scale);
+    wildFox.addChild(part);
+    return part;
+  }
+  foxPart('Fox body', 'sphere', new pc.Vec3(0, 0.48, 0), new pc.Vec3(0.95, 0.62, 1.25), foxCoat);
+  foxPart('Fox chest', 'sphere', new pc.Vec3(0, 0.38, -0.45), new pc.Vec3(0.62, 0.48, 0.55), foxCream);
+  foxPart('Fox head', 'sphere', new pc.Vec3(0, 0.82, -0.68), new pc.Vec3(0.62, 0.56, 0.62), foxCoat);
+  foxPart('Fox muzzle', 'cone', new pc.Vec3(0, 0.66, -1.08), new pc.Vec3(0.24, 0.52, 0.24), foxCream);
+  foxPart('Fox ear left', 'cone', new pc.Vec3(-0.34, 1.3, -0.76), new pc.Vec3(0.2, 0.58, 0.2), foxCoat);
+  foxPart('Fox ear right', 'cone', new pc.Vec3(0.34, 1.3, -0.76), new pc.Vec3(0.2, 0.58, 0.2), foxCoat);
+  foxPart('Fox tail', 'cone', new pc.Vec3(0, 0.7, 0.92), new pc.Vec3(0.3, 0.95, 0.3), foxCoat);
+  foxPart('Fox tail tip', 'sphere', new pc.Vec3(0, 0.72, 1.55), new pc.Vec3(0.27, 0.28, 0.3), foxCream);
+  app.root.addChild(wildFox);
+  wildFox.setPosition(-4, 0, -6);
+  let foxTrust = 0;
+  let foxTamed = false;
+  let roster: AnimalRoster = createEmptyRoster();
+  try {
+    const storedRoster = localStorage.getItem('mmm-roster');
+    if (storedRoster) roster = JSON.parse(storedRoster) as AnimalRoster;
+  } catch {
+    roster = createEmptyRoster();
+  }
+
   let started = false;
   let shardFound = false;
   let elapsed = 0;
@@ -120,6 +153,15 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const playerNameInput = document.querySelector<HTMLInputElement>('#player-name');
   const companionNameInput = document.querySelector<HTMLInputElement>('#companion-name');
   const profileHint = document.querySelector<HTMLElement>('#profile-hint');
+  const capturePanel = document.querySelector<HTMLElement>('#capture-panel');
+  const animalNameInput = document.querySelector<HTMLInputElement>('#animal-name');
+  const animalNameButton = document.querySelector<HTMLButtonElement>('#animal-name-button');
+  const rosterCount = document.querySelector<HTMLElement>('#roster-count');
+  const captureHint = document.querySelector<HTMLElement>('#capture-hint');
+  const renderRosterCount = () => {
+    if (rosterCount) rosterCount.textContent = `Team: ${roster.active.length}/3 zusätzliche Tiere · Refugium: ${roster.refuge.length}`;
+  };
+  renderRosterCount();
   type SavedProfile = { playerName: string; companionName: string; companionChoice: 'dog' | 'cat' };
   let savedProfile: SavedProfile | null = null;
   try {
@@ -179,6 +221,29 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     message && (message.textContent = `${companionName}, dein ${companionLabel}, begleitet dich. Finde das Meridian-Signalfragment.`);
   });
 
+  animalNameButton?.addEventListener('click', () => {
+    if (!foxTamed) return;
+    const named = nameTamedAnimal(
+      { id: 'wild-fox-green-basin', species: 'Fuchs', nickname: '', tamedAt: Date.now(), bond: 3 },
+      animalNameInput?.value ?? '',
+      true,
+    );
+    if (!named) {
+      if (captureHint) captureHint.textContent = 'Bitte gib dem Fuchs einen Namen mit mindestens zwei Zeichen.';
+      return;
+    }
+    const result = registerTamedAnimal(roster, named, true);
+    if (!result.ok) {
+      if (captureHint) captureHint.textContent = 'Dieses Tier ist bereits in deinem Bestand.';
+      return;
+    }
+    roster = result.roster;
+    try { localStorage.setItem('mmm-roster', JSON.stringify(roster)); } catch { /* session remains playable */ }
+    renderRosterCount();
+    capturePanel?.classList.add('hidden');
+    if (message) message.textContent = `${named.nickname} vertraut dir jetzt. Dein Team hat ${roster.active.length} von 3 zusätzlichen Plätzen belegt.`;
+  });
+
   canvas.addEventListener('pointerdown', (event) => {
     dragging = true;
     lastX = event.clientX;
@@ -204,6 +269,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     elapsed += dt;
     crystal.rotate(0, dt * 38, 0);
     crystal.setPosition(3, 1.1 + Math.sin(elapsed * 1.8) * 0.15, -13);
+    if (!foxTamed) wildFox.setPosition(-4, 0, -6 + Math.sin(elapsed * 0.7) * 0.35);
+    else wildFox.enabled = false;
     if (!started) {
       camera.setPosition(0, 8, 25);
       camera.lookAt(0, 1, 0);
@@ -238,11 +305,30 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     );
     camera.lookAt(playerPos.x, playerPos.y + 0.8, playerPos.z);
 
+    const foxPos = wildFox.getPosition();
+    const nearFox = !foxTamed && playerPos.distance(foxPos) < 3.8;
+    if (nearFox && keyboard.wasPressed(pc.KEY_E)) {
+      foxTrust = Math.min(3, foxTrust + 1);
+      const trustText = ['Der Fuchs beobachtet dich vorsichtig.', 'Er bleibt stehen und schnuppert. Das Vertrauen wächst.', 'Der Fuchs kommt ein Stück näher.', 'Der Fuchs wirkt ruhig. Du kannst jetzt vorsichtig die Leine einsetzen.'];
+      if (message) message.textContent = trustText[foxTrust];
+      if (foxTrust >= 3 && captureHint) captureHint.textContent = 'Vertrauen aufgebaut. Drücke L, um die Leine vorsichtig anzulegen.';
+    }
+    if (nearFox && foxTrust >= 3 && keyboard.wasPressed(pc.KEY_L)) {
+      foxTamed = true;
+      if (capturePanel) capturePanel.classList.remove('hidden');
+      if (captureHint) captureHint.textContent = 'Der Fuchs hat Vertrauen gefasst. Gib ihm jetzt einen Namen.';
+      message && (message.textContent = 'Geschafft! Du hast den Fuchs behutsam mit der Leine gesichert.');
+    }
+    if (nearFox && foxTrust < 3) {
+      message && (message.textContent = `Wilder Fuchs · Vertrauen ${foxTrust}/3 · Drücke E, um ruhig Kontakt aufzunehmen.`);
+    } else if (nearFox && foxTrust >= 3 && !foxTamed) {
+      message && (message.textContent = 'Der Fuchs vertraut dir. Drücke L, um die Leine anzulegen.');
+    }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
     if (nearShard && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
       shardFound = true;
       crystal.enabled = false;
-      message && (message.textContent = 'Fragment geborgen! Das kleine Wesen fasst Vertrauen und folgt dir.');
+      message && (message.textContent = 'Fragment geborgen! Das Meridian-Signal ist nun Teil deiner Aufzeichnungen.');
     } else if (!shardFound && nearShard) {
       message && (message.textContent = 'Drücke E, um das Meridian-Fragment zu untersuchen.');
     }
