@@ -701,7 +701,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     playerRightLeg.setLocalEulerAngles(-walkCycle * 25, 0, 0);
     playerLeftArm.setLocalEulerAngles(-walkCycle * 18, 0, 0);
     playerRightArm.setLocalEulerAngles(walkCycle * 18, 0, 0);
-    player.setLocalPosition(0, 1 + (companionMoving ? Math.abs(walkCycle) * 0.035 : Math.sin(elapsed * 1.8) * 0.012), 0);
+    const playerPositionAfterMove = player.getPosition();
+    player.setPosition(playerPositionAfterMove.x, 1 + (companionMoving ? Math.abs(walkCycle) * 0.035 : Math.sin(elapsed * 1.8) * 0.012), playerPositionAfterMove.z);
 
     const playerPos = player.getPosition();
     const playerYaw = player.getEulerAngles().y * Math.PI / 180;
