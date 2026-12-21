@@ -13,12 +13,17 @@
         <p class="eyebrow">EIN NEUES ABENTEUER BEGINNT</p>
         <h1>MegaMonsterMaster</h1>
         <p>Eine wilde Welt. Uralte Ruinen. Und ein treuer Begleiter an deiner Seite.</p>
+        <h2>Wie heißt du?</h2>
+        <input id="player-name" class="name-input" type="text" maxlength="20" minlength="2" autocomplete="given-name" placeholder="Dein Name" aria-label="Dein Spielername" />
         <h2>Wähle deinen ersten Begleiter</h2>
         <div class="companion-choices">
           <button class="companion-choice" data-companion="dog" type="button"><span class="pet-emoji">🐕</span><strong>Hund</strong><small>Treuer, aufmerksamer Gefährte</small></button>
           <button class="companion-choice" data-companion="cat" type="button"><span class="pet-emoji">🐈</span><strong>Katze</strong><small>Eigenständig, wachsam und neugierig</small></button>
         </div>
         <p id="companion-hint">Diese Entscheidung bestimmt deinen dauerhaften Hauptbegleiter.</p>
+        <label class="name-label" for="companion-name">Wie soll dein Begleiter heißen?</label>
+        <input id="companion-name" class="name-input" type="text" maxlength="20" minlength="2" placeholder="Name von Hund oder Katze" aria-label="Name des Hauptbegleiters" />
+        <small id="profile-hint" aria-live="polite">Deine Namen und die Begleiterwahl werden lokal gespeichert.</small>
         <button id="start-button" type="button" disabled>Mit Begleiter starten</button>
         <small id="boot-status">Initialisiere Spielwelt …</small>
       </section>
