@@ -81,7 +81,29 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
 
   const player = primitive('Player', 'capsule', new pc.Vec3(0, 1, 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
-  const companion = primitive('Mysterious little creature', 'sphere', new pc.Vec3(2, 0.65, 19), new pc.Vec3(0.72, 0.58, 0.85), mats.crystal);
+  const companion = new pc.Entity('Loyal companion');
+  const dogMat = makeMaterial(new pc.Color(0.58, 0.34, 0.18));
+  const creamMat = makeMaterial(new pc.Color(0.82, 0.70, 0.51));
+  const catMat = makeMaterial(new pc.Color(0.34, 0.32, 0.29));
+  const petParts: pc.Entity[] = [];
+  function petPart(name: string, type: string, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
+    const part = new pc.Entity(name);
+    part.addComponent('render', { type, material });
+    part.setLocalPosition(position);
+    part.setLocalScale(scale);
+    companion.addChild(part);
+    petParts.push(part);
+    return part;
+  }
+  petPart('Body', 'sphere', new pc.Vec3(0, 0.45, 0), new pc.Vec3(0.95, 0.68, 1.15), dogMat);
+  petPart('Head', 'sphere', new pc.Vec3(0, 0.85, -0.62), new pc.Vec3(0.72, 0.7, 0.68), creamMat);
+  petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
+  petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
+  petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
+  app.root.addChild(companion);
+  companion.setPosition(2, 0, 19);
+  companion.enabled = false;
+  let companionChoice: 'dog' | 'cat' | null = null;
 
   let started = false;
   let shardFound = false;
@@ -95,10 +117,32 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const message = document.querySelector<HTMLElement>('#hud-message');
   const startButton = document.querySelector<HTMLButtonElement>('#start-button');
   const bootScreen = document.querySelector<HTMLElement>('#boot-screen');
+  const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-companion]');
+  choiceButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      companionChoice = button.dataset.companion === 'cat' ? 'cat' : 'dog';
+      choiceButtons.forEach((item) => item.classList.toggle('selected', item === button));
+      if (startButton) startButton.disabled = false;
+      const hint = document.querySelector<HTMLElement>('#companion-hint');
+      if (hint) hint.textContent = companionChoice === 'dog'
+        ? 'Du hast dich für einen Hund entschieden. Ein treuer Gefährte für alle Wege.'
+        : 'Du hast dich für eine Katze entschieden. Eine eigenständige, aufmerksame Gefährtin.';
+    });
+  });
   startButton?.addEventListener('click', () => {
+    if (!companionChoice) return;
     started = true;
+    companion.enabled = true;
+    if (companionChoice === 'cat') {
+      companion.findByName('Body')?.render && (companion.findByName('Body')!.render!.material = catMat);
+      companion.findByName('Head')?.render && (companion.findByName('Head')!.render!.material = catMat);
+      companion.findByName('Left ear')?.setLocalScale(0.2, 0.72, 0.2);
+      companion.findByName('Right ear')?.setLocalScale(0.2, 0.72, 0.2);
+    }
     bootScreen?.classList.add('hidden');
-    message && (message.textContent = 'Finde das leuchtende Fragment. Drücke E in seiner Nähe.');
+    message && (message.textContent = companionChoice === 'dog'
+      ? 'Dein Hund begleitet dich. Erkunde die Umgebung und finde das Signalfragment.'
+      : 'Deine Katze begleitet dich. Erkunde die Umgebung und finde das Signalfragment.');
   });
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -149,8 +193,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     }
 
     const playerPos = player.getPosition();
-    const companionTarget = new pc.Vec3(playerPos.x + 1.4, 0.65 + Math.sin(elapsed * 3) * 0.1, playerPos.z + 1.5);
+    const companionTarget = new pc.Vec3(playerPos.x + 1.4, Math.sin(elapsed * 3) * 0.06, playerPos.z + 1.5);
     companion.setPosition(companionTarget);
+    companion.lookAt(playerPos.x, 0, playerPos.z);
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
       playerPos.x + Math.sin(radians) * distance,
