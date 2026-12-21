@@ -29,17 +29,19 @@
       </section>
       <section id="battle-panel" class="battle-panel hidden" aria-label="Rundenbasierter Kampf">
         <div class="battle-header"><strong>Begleitertraining</strong><button id="battle-close" type="button" aria-label="Kampf schließen">×</button></div>
+        <div class="battle-arena"><div class="arena-creature player-creature"><span>🐕</span><small>DEIN BEGLEITER</small></div><div class="arena-vs">VS</div><div class="arena-creature enemy-creature"><span>◈</span><small>MERIDIAN</small></div></div>
         <div class="battle-combatants">
-          <div><strong id="battle-player-name">Begleiter</strong><span id="battle-player-hp">42/42 HP</span></div>
-          <div><strong id="battle-enemy-name">Trainingsdrohne</strong><span id="battle-enemy-hp">48/48 HP</span></div>
+          <div><strong id="battle-player-name">Begleiter</strong><span id="battle-player-hp">42/42 HP</span><small id="battle-player-atb">ATB 0%</small><div class="atb-track"><i id="battle-player-atb-fill"></i></div></div>
+          <div><strong id="battle-enemy-name">Trainingsdrohne</strong><span id="battle-enemy-hp">56/56 HP</span><small id="battle-enemy-atb">ATB 0%</small><div class="atb-track enemy-atb"><i id="battle-enemy-atb-fill"></i></div></div>
         </div>
         <p id="battle-message" aria-live="polite">Der Kampf beginnt.</p>
         <div class="battle-actions">
           <button type="button" data-battle-action="strike">Pfotenstoß</button>
           <button type="button" data-battle-action="guard">Deckung</button>
           <button type="button" data-battle-action="bond">Bindung stärken</button>
+          <button type="button" data-battle-action="pulse">Bindungsimpuls</button>
         </div>
-        <small>Jede Aktion verbraucht deinen Zug. Esc schließt das Fenster.</small>
+        <small>ATB lädt in Echtzeit. Schnelle Begleiter sind öfter am Zug. Esc schließt das Fenster.</small>
       </section>
       <section id="team-panel" class="team-panel hidden" aria-label="Tierteam und Refugium">
         <div class="team-header"><strong>Deine Tiere</strong><button id="team-close" type="button" aria-label="Tiermenü schließen">×</button></div>
