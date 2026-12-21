@@ -13,7 +13,7 @@ Der Spieler lebt in **Dämmerhain**, einer Grenzsiedlung am Rand des Grünen Bec
 
 ## Erster Abenteuerbogen
 1. Dämmerhain: Heimat, Mentor, Alltag, erste NPCs und eine Rivalenfigur.
-2. Der erste Bund: drei originelle Startkreaturen; Bindung entsteht durch eine kurze Quest und eine Entscheidung.
+2. Der erste Bund: Wahl des dauerhaften Hauptbegleiters (Hund oder Katze); danach erste Begegnung und Bindung mit einer wildlebenden, tiernah gestalteten Kreatur.
 3. Grüner Korridor: erste Route mit wilden Kreaturen, Sammelressourcen, Abzweigung und kleiner Ruine.
 4. Außenposten Bruchfeld: Händler, Werkbank, Nebenquests und erste Prüfung durch einen lokalen Hüter.
 5. Echo im Schacht: Dungeon, Umwelt-Rätsel und Bosswesen.
@@ -21,6 +21,12 @@ Der Spieler lebt in **Dämmerhain**, einer Grenzsiedlung am Rand des Grünen Bec
 
 ## Kernschleife
 Erkunden → Hinweise und Ressourcen finden → Kreaturen begegnen → Vertrauen aufbauen oder taktisch kämpfen → Team/Ausrüstung verbessern → neue Wege und Bauoptionen freischalten → Entscheidungen treffen.
+
+## Dauerhafter Hauptbegleiter
+Zu Beginn wählt der Spieler genau einen von zwei vertrauten tierischen Begleitern: **Hund oder Katze**. Dieser Begleiter ist kein sammelbares Fantasiewesen und kein austauschbares Teammitglied, sondern die emotionale Konstante der gesamten Reise. Er folgt dem Spieler durch die Welt, reagiert auf Situationen und entwickelt seine Bindung im Verlauf der Geschichte. Die Wahl ist zunächst eine Identitäts- und Bindungsentscheidung; beide Optionen bleiben spielerisch gleichwertig.
+
+## Kreaturenstil
+Sammelbare Kreaturen orientieren sich primär an realen Tierarten und glaubwürdigen Mischungen: Füchse, Wölfe, Dachse, Hirsche, Eulen, Luchse, Amphibien, Reptilien und Insekten. Silhouette, Bewegung, Lebensraum und Verhalten sollen das reale Vorbild erkennen lassen. Besondere Fähigkeiten entstehen aus Biologie, Anpassung an die Meridian-Welt und nachvollziehbaren Umweltveränderungen – nicht aus beliebigen Fantasy-Anbauten. Übernatürliche Elemente bleiben subtil und selten.
 
 ## Kernsysteme
 - Kreaturen: Lebensräume, Temperament, Bindung, Rollen, Attribute, Fähigkeiten, Wachstum und Team.
