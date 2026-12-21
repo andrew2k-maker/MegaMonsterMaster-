@@ -27,6 +27,20 @@
         <button id="start-button" type="button" disabled>Mit Begleiter starten</button>
         <small id="boot-status">Initialisiere Spielwelt …</small>
       </section>
+      <section id="battle-panel" class="battle-panel hidden" aria-label="Rundenbasierter Kampf">
+        <div class="battle-header"><strong>Begleitertraining</strong><button id="battle-close" type="button" aria-label="Kampf schließen">×</button></div>
+        <div class="battle-combatants">
+          <div><strong id="battle-player-name">Begleiter</strong><span id="battle-player-hp">42/42 HP</span></div>
+          <div><strong id="battle-enemy-name">Trainingsdrohne</strong><span id="battle-enemy-hp">48/48 HP</span></div>
+        </div>
+        <p id="battle-message" aria-live="polite">Der Kampf beginnt.</p>
+        <div class="battle-actions">
+          <button type="button" data-battle-action="strike">Pfotenstoß</button>
+          <button type="button" data-battle-action="guard">Deckung</button>
+          <button type="button" data-battle-action="bond">Bindung stärken</button>
+        </div>
+        <small>Jede Aktion verbraucht deinen Zug. Esc schließt das Fenster.</small>
+      </section>
       <section id="team-panel" class="team-panel hidden" aria-label="Tierteam und Refugium">
         <div class="team-header"><strong>Deine Tiere</strong><button id="team-close" type="button" aria-label="Tiermenü schließen">×</button></div>
         <div id="team-list"></div>
