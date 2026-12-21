@@ -13,6 +13,8 @@ Ein eigenständiges 3D-Monster-RPG für den Browser: klassisches Abenteuergefüh
 - Erste Wildtier-Begegnung mit einem Fuchs: Vertrauen über E aufbauen, Leine mit L einsetzen, anschließend benennen
 - Meridian-Signalfragment mit E untersuchen und Fund lokal speichern
 - Bewegungsgrenzen für das Testgebiet und kompaktere mobile HUD-Darstellung
+- Mira-Tal-NPC mit mehrstufigem Eröffnungsdialog und gespeicherter Quest
+- Tiermenü mit T öffnen, Tiere zwischen aktivem Team und Refugium verschieben
 - Erste Interaktion mit E
 
 ## Lokal starten
@@ -30,6 +32,9 @@ Der Spieler lebt in Dämmerhain, einer Grenzsiedlung am Rand des Grünen Beckens
 
 ## Begleiter- und Kreaturenstil
 Zu Beginn wählt der Spieler einen Hund oder eine Katze als dauerhaften, nicht sammelbaren Hauptbegleiter. Weitere Kreaturen orientieren sich überwiegend an echten Tierarten und bleiben in Körperbau und Verhalten klar tierisch erkennbar. Fantastische Elemente werden sparsam und nachvollziehbar eingesetzt.
+
+## Eröffnungsquest und Tiermenü
+Sprich mit Mira Tal (E), um den ersten Auftrag zu erhalten. Danach untersuchst du das Meridian-Fragment. Der Questfortschritt wird lokal gespeichert. Das Tiermenü öffnest du mit T; mit Esc schließt du es. Dort kannst du zusätzliche Tiere zwischen Team und Refugium tauschen.
 
 ## Tierverwaltung
 Das aktive Team bietet Platz für maximal drei zusätzliche Tiere neben dem dauerhaften Hauptbegleiter. Weitere erfolgreich gezähmte Tiere werden im Tierrefugium verwaltet. Die zugehörige Teamlogik liegt in `src/game/systems/animalRoster.ts`.
