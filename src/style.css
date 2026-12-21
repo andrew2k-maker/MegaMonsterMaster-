@@ -113,7 +113,7 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 /* Touch-first controls for phones and tablets. */
 #touch-controls { display: none; }
 @media (pointer: coarse) {
-  #touch-controls { position: absolute; inset: auto 12px 18px 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; z-index: 5; pointer-events: none; }
+  #game-root.playing #touch-controls { position: absolute; inset: auto 12px 18px 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; z-index: 5; pointer-events: none; }
   .touch-dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 5px; pointer-events: auto; }
   .touch-dpad button, .touch-actions button { border: 1px solid #ffffff55; border-radius: 13px; background: #12241fd9; color: #fff8e8; font-weight: 900; box-shadow: 0 3px 12px #0006; touch-action: none; }
   .touch-dpad button[data-touch-move="up"] { grid-column: 2; grid-row: 1; }
