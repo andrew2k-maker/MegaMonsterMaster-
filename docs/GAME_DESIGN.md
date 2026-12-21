@@ -57,3 +57,15 @@ Sammelbare Kreaturen orientieren sich primär an realen Tierarten und glaubwürd
 
 ## Vertical Slice
 Zuerst nur Dämmerhain und ein kurzer Abschnitt des Grünen Korridors. Diese kleine Strecke soll bereits Bewegung, Interaktion, Dialog, erste Kreatur, Quest, Begegnung, Kampf, Sammeln und Speichern enthalten. Erst danach wird die Welt vergrößert.
+
+
+## Eröffnungsquest: Das Meridian-Signal
+Die Spielerfigur trifft in der Nähe des Grünen Beckens auf Mira Tal, Archivarin aus Dämmerhain. Mira berichtet vom wieder erwachten Meridian-Signal und bittet darum, das Fragment im Becken zu untersuchen. Die Quest hat drei persistente Zustände:
+1. **Mira treffen:** Mit E das Gespräch beginnen und die Dialogsequenz abschließen.
+2. **Signal untersuchen:** Zum Meridian-Fragment gehen und mit E untersuchen.
+3. **Erste Spur gesichert:** Die Quest wird abgeschlossen und der Fortschritt lokal gespeichert.
+
+Dialoge und Questziele sind getrennte Systeme. Die Quest bleibt auch nach einem Neuladen im zuletzt erreichten Zustand.
+
+## Tierverwaltung im Spiel
+Das Tiermenü wird mit **T** geöffnet und mit **Esc** geschlossen. Es zeigt aktive zusätzliche Tiere und Tiere im Refugium getrennt an. Jedes Tier kann zwischen beiden Bereichen verschoben werden, solange im aktiven Team ein Platz frei ist. Der dauerhafte Hund oder die Katze bleibt ein separater Begleiter-Slot und kann nicht abgelegt werden.
