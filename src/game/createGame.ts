@@ -62,8 +62,21 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const x = Math.sin(i * 17.13) * 34;
     const z = Math.cos(i * 8.71) * 38;
     if (Math.abs(x) < 5 && z > -28 && z < 28) continue;
-    primitive('Tree trunk', 'cylinder', new pc.Vec3(x, 1.1, z), new pc.Vec3(0.42, 2.2, 0.42), mats.bark);
-    primitive('Tree crown', 'cone', new pc.Vec3(x, 3.0, z), new pc.Vec3(2.1, 3.3, 2.1), mats.leaves);
+    const trunkHeight = 1.8 + (i % 5) * 0.22;
+    const crownScale = 1.65 + (i % 4) * 0.22;
+    primitive('Tree trunk', 'cylinder', new pc.Vec3(x, trunkHeight / 2, z), new pc.Vec3(0.28 + (i % 3) * 0.07, trunkHeight, 0.28 + (i % 3) * 0.07), mats.bark);
+    const crownMat = i % 4 === 0 ? makeMaterial(new pc.Color(0.16, 0.31, 0.19)) : mats.leaves;
+    primitive('Tree crown lower', 'sphere', new pc.Vec3(x, trunkHeight + 0.8, z), new pc.Vec3(crownScale, 1.65 + (i % 3) * 0.2, crownScale), crownMat);
+    primitive('Tree crown upper', 'cone', new pc.Vec3(x, trunkHeight + 2.0, z), new pc.Vec3(crownScale * 0.82, 2.3, crownScale * 0.82), mats.leaves);
+  }
+  const mossMat = makeMaterial(new pc.Color(0.25, 0.34, 0.22));
+  const pebbleMat = makeMaterial(new pc.Color(0.38, 0.40, 0.34));
+  for (let i = 0; i < 34; i++) {
+    const x = Math.sin(i * 9.17) * 25;
+    const z = Math.cos(i * 5.31) * 31;
+    if (Math.abs(x) < 4.2 && z > -26 && z < 25) continue;
+    const pebble = primitive('Mossy field stone', 'sphere', new pc.Vec3(x, 0.22 + (i % 3) * 0.05, z), new pc.Vec3(0.35 + (i % 4) * 0.12, 0.32 + (i % 3) * 0.08, 0.3 + (i % 2) * 0.16), i % 3 === 0 ? mossMat : pebbleMat);
+    pebble.setEulerAngles(i * 13, i * 27, i * 9);
   }
 
   // Gatherable field herbs create a lightweight exploration loop and persist locally.
@@ -169,12 +182,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   characterPart('Neck', 'cylinder', new pc.Vec3(0, 0.62, -0.02), new pc.Vec3(0.19, 0.2, 0.19), characterSkin);
   characterPart('Head', 'sphere', new pc.Vec3(0, 0.91, -0.04), new pc.Vec3(0.42, 0.48, 0.4), characterSkin);
   characterPart('Hair', 'sphere', new pc.Vec3(0, 1.12, 0.015), new pc.Vec3(0.44, 0.31, 0.42), characterHair);
-  characterPart('Left arm', 'capsule', new pc.Vec3(-0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
-  characterPart('Right arm', 'capsule', new pc.Vec3(0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
+  const playerLeftArm = characterPart('Left arm', 'capsule', new pc.Vec3(-0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
+  const playerRightArm = characterPart('Right arm', 'capsule', new pc.Vec3(0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
   characterPart('Left hand', 'sphere', new pc.Vec3(-0.44, -0.34, -0.02), new pc.Vec3(0.17, 0.17, 0.17), characterSkin);
   characterPart('Right hand', 'sphere', new pc.Vec3(0.44, -0.34, -0.02), new pc.Vec3(0.17, 0.17, 0.17), characterSkin);
-  characterPart('Left trouser leg', 'capsule', new pc.Vec3(-0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
-  characterPart('Right trouser leg', 'capsule', new pc.Vec3(0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
+  const playerLeftLeg = characterPart('Left trouser leg', 'capsule', new pc.Vec3(-0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
+  const playerRightLeg = characterPart('Right trouser leg', 'capsule', new pc.Vec3(0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
   characterPart('Left boot', 'box', new pc.Vec3(-0.19, -1.02, -0.1), new pc.Vec3(0.3, 0.16, 0.43), characterHair);
   characterPart('Right boot', 'box', new pc.Vec3(0.19, -1.02, -0.1), new pc.Vec3(0.3, 0.16, 0.43), characterHair);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
@@ -683,6 +696,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       ));
       player.setEulerAngles(0, Math.atan2(frameDelta.x, frameDelta.z) * 180 / Math.PI, 0);
     }
+    const walkCycle = companionMoving ? Math.sin(elapsed * (keyboard.isPressed(pc.KEY_SHIFT) ? 15 : 10)) : 0;
+    playerLeftLeg.setLocalEulerAngles(walkCycle * 25, 0, 0);
+    playerRightLeg.setLocalEulerAngles(-walkCycle * 25, 0, 0);
+    playerLeftArm.setLocalEulerAngles(-walkCycle * 18, 0, 0);
+    playerRightArm.setLocalEulerAngles(walkCycle * 18, 0, 0);
+    player.setLocalPosition(0, 1 + (companionMoving ? Math.abs(walkCycle) * 0.035 : Math.sin(elapsed * 1.8) * 0.012), 0);
 
     const playerPos = player.getPosition();
     const playerYaw = player.getEulerAngles().y * Math.PI / 180;
