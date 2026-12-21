@@ -95,3 +95,16 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 .enemy-atb i { background: linear-gradient(90deg, #5ca9bc, #d77b62); }
 .battle-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 500px) { .battle-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .battle-arena { min-height: 112px; } }
+
+/* Seamless encounters: the live 3D world remains the battle backdrop. */
+.battle-panel { width: min(590px, calc(100vw - 24px)); background: linear-gradient(145deg, #10251fe8, #142a24d9); backdrop-filter: blur(5px); border-color: #d7c58c88; box-shadow: 0 16px 55px #0007; }
+.battle-location { padding: 7px 10px; border-left: 3px solid #e9bd5c; background: #ffffff12; color: #e7dfc7; font-size: .76rem; letter-spacing: .04em; }
+.battle-panel.battle-forest { border-color: #83b77caa; }
+.battle-panel.battle-forest .battle-location { border-left-color: #83b77c; background: #294b32a8; }
+.battle-panel.battle-ruins { border-color: #b7a58aaa; }
+.battle-panel.battle-ruins .battle-location { border-left-color: #b7a58a; background: #514638aa; }
+.battle-panel.battle-creek { border-color: #72bacaaa; }
+.battle-panel.battle-creek .battle-location { border-left-color: #72baca; background: #164451aa; }
+.battle-panel.battle-meadow { border-color: #c1bd70aa; }
+.battle-panel.battle-meadow .battle-location { border-left-color: #c1bd70; background: #4a5127aa; }
+.battle-arena, .arena-creature, .arena-vs { display: none !important; }
