@@ -1,80 +1,174 @@
-import { Application, Color, Entity, StandardMaterial, Vec3 } from 'playcanvas';
+import * as pc from 'playcanvas';
 
 export interface GameRuntime {
   start(): void;
 }
 
 export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime> {
-  const app = new Application(canvas, {
+  const keyboard = new pc.Keyboard(window);
+  const app = new pc.Application(canvas, {
+    keyboard,
     graphicsDeviceOptions: { antialias: true, alpha: false },
   });
 
-  app.setCanvasFillMode('FILL_WINDOW');
-  app.setCanvasResolution('AUTO');
-
-  app.scene.ambientLight = new Color(0.48, 0.58, 0.52);
-
-  const groundMaterial = new StandardMaterial();
-  groundMaterial.diffuse = new Color(0.22, 0.43, 0.25);
-  groundMaterial.update();
-
-  const ground = new Entity('Ground');
-  ground.addComponent('render', { type: 'box' });
-  ground.setLocalScale(100, 1, 100);
-  ground.setLocalPosition(0, -0.6, 0);
-  ground.render!.material = groundMaterial;
-  app.root.addChild(ground);
-
-  const sun = new Entity('Sun');
-  sun.addComponent('light', {
-    type: 'directional',
-    color: new Color(1, 0.88, 0.72),
-    intensity: 1.4,
-  });
-  sun.setLocalEulerAngles(45, 35, 0);
-  app.root.addChild(sun);
-
-  const camera = new Entity('Camera');
-  camera.addComponent('camera', { clearColor: new Color(0.48, 0.7, 0.82), farClip: 180 });
-  camera.setPosition(0, 8, 13);
-  camera.lookAt(new Vec3(0, 1, 0));
-  app.root.addChild(camera);
-
-  const playerMaterial = new StandardMaterial();
-  playerMaterial.diffuse = new Color(0.88, 0.47, 0.2);
-  playerMaterial.update();
-
-  const player = new Entity('Player');
-  player.addComponent('render', { type: 'capsule', material: playerMaterial });
-  player.setLocalScale(1, 1.5, 1);
-  player.setPosition(0, 0.7, 0);
-  app.root.addChild(player);
-
-  const crystalMaterial = new StandardMaterial();
-  crystalMaterial.diffuse = new Color(0.2, 0.9, 0.95);
-  crystalMaterial.emissive = new Color(0.05, 0.35, 0.4);
-  crystalMaterial.update();
-
-  const crystal = new Entity('FirstDiscovery');
-  crystal.addComponent('render', { type: 'sphere', material: crystalMaterial });
-  crystal.setLocalScale(0.55, 0.8, 0.55);
-  crystal.setPosition(4, 0.8, -4);
-  app.root.addChild(crystal);
-
-  let started = false;
-  let elapsed = 0;
-  app.on('update', (dt: number) => {
-    if (!started) return;
-    elapsed += dt;
-    crystal.rotate(0, dt * 55, 0);
-    crystal.setPosition(4, 0.8 + Math.sin(elapsed * 2) * 0.18, -4);
-  });
-
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+  app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  app.scene.ambientLight = new pc.Color(0.42, 0.50, 0.43);
+  app.scene.exposure = 1.15;
   app.start();
 
-  return {
-    start() {
-      started = true;
-    },
+  const makeMaterial = (color: pc.Color, emissive?: pc.Color) => {
+    const m = new pc.StandardMaterial();
+    m.diffuse = color;
+    if (emissive) m.emissive = emissive;
+    m.update();
+    return m;
   };
+
+  const mats = {
+    grass: makeMaterial(new pc.Color(0.20, 0.34, 0.22)),
+    path: makeMaterial(new pc.Color(0.34, 0.27, 0.18)),
+    stone: makeMaterial(new pc.Color(0.36, 0.40, 0.36)),
+    bark: makeMaterial(new pc.Color(0.20, 0.13, 0.08)),
+    leaves: makeMaterial(new pc.Color(0.12, 0.28, 0.18)),
+    player: makeMaterial(new pc.Color(0.78, 0.48, 0.23)),
+    crystal: makeMaterial(new pc.Color(0.18, 0.76, 0.84), new pc.Color(0.04, 0.42, 0.52)),
+    water: makeMaterial(new pc.Color(0.08, 0.34, 0.40), new pc.Color(0.01, 0.08, 0.11)),
+  };
+
+  function primitive(name: string, type: string, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial): pc.Entity {
+    const entity = new pc.Entity(name);
+    entity.addComponent('render', { type, material });
+    entity.setPosition(position);
+    entity.setLocalScale(scale);
+    app.root.addChild(entity);
+    return entity;
+  }
+
+  primitive('Green Basin', 'box', new pc.Vec3(0, -0.55, 0), new pc.Vec3(120, 1, 120), mats.grass);
+  primitive('Ancient trail', 'box', new pc.Vec3(0, -0.015, 3), new pc.Vec3(5, 0.12, 78), mats.path);
+  primitive('Creek', 'box', new pc.Vec3(-17, -0.12, -3), new pc.Vec3(5, 0.12, 65), mats.water);
+  primitive('Broken wall west', 'box', new pc.Vec3(-10, 1.1, -8), new pc.Vec3(1, 2.2, 17), mats.stone);
+  primitive('Broken wall east', 'box', new pc.Vec3(10, 0.75, -13), new pc.Vec3(1, 1.5, 13), mats.stone);
+  primitive('Old arch lintel', 'box', new pc.Vec3(0, 3, -27), new pc.Vec3(12, 0.7, 1), mats.stone);
+
+  for (let i = 0; i < 46; i++) {
+    const x = Math.sin(i * 17.13) * 34;
+    const z = Math.cos(i * 8.71) * 38;
+    if (Math.abs(x) < 5 && z > -28 && z < 28) continue;
+    primitive('Tree trunk', 'cylinder', new pc.Vec3(x, 1.1, z), new pc.Vec3(0.42, 2.2, 0.42), mats.bark);
+    primitive('Tree crown', 'cone', new pc.Vec3(x, 3.0, z), new pc.Vec3(2.1, 3.3, 2.1), mats.leaves);
+  }
+
+  const sun = new pc.Entity('Warm afternoon sun');
+  sun.addComponent('light', {
+    type: 'directional',
+    color: new pc.Color(1, 0.84, 0.67),
+    intensity: 1.7,
+    castShadows: true,
+    shadowResolution: 1024,
+  });
+  sun.setEulerAngles(48, 28, 0);
+  app.root.addChild(sun);
+
+  const camera = new pc.Entity('Third person camera');
+  camera.addComponent('camera', {
+    clearColor: new pc.Color(0.40, 0.61, 0.68),
+    fov: 62,
+    farClip: 220,
+  });
+  app.root.addChild(camera);
+
+  const player = primitive('Player', 'capsule', new pc.Vec3(0, 1, 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
+  const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
+  const companion = primitive('Mysterious little creature', 'sphere', new pc.Vec3(2, 0.65, 19), new pc.Vec3(0.72, 0.58, 0.85), mats.crystal);
+
+  let started = false;
+  let shardFound = false;
+  let elapsed = 0;
+  let yaw = 0;
+  let distance = 8.5;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  const message = document.querySelector<HTMLElement>('#hud-message');
+  const startButton = document.querySelector<HTMLButtonElement>('#start-button');
+  const bootScreen = document.querySelector<HTMLElement>('#boot-screen');
+  startButton?.addEventListener('click', () => {
+    started = true;
+    bootScreen?.classList.add('hidden');
+    message && (message.textContent = 'Finde das leuchtende Fragment. Drücke E in seiner Nähe.');
+  });
+
+  canvas.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!dragging || !started) return;
+    yaw -= (event.clientX - lastX) * 0.28;
+    lastX = event.clientX;
+    lastY = event.clientY;
+  });
+  canvas.addEventListener('wheel', (event) => {
+    distance = Math.max(5, Math.min(14, distance + event.deltaY * 0.008));
+  }, { passive: true });
+
+  const forward = new pc.Vec3();
+  const right = new pc.Vec3();
+  const movement = new pc.Vec3();
+  app.on('update', (dt: number) => {
+    elapsed += dt;
+    crystal.rotate(0, dt * 38, 0);
+    crystal.setPosition(3, 1.1 + Math.sin(elapsed * 1.8) * 0.15, -13);
+    if (!started) {
+      camera.setPosition(0, 8, 25);
+      camera.lookAt(0, 1, 0);
+      return;
+    }
+
+    const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
+    const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
+    movement.set(x, 0, z);
+    if (movement.lengthSq() > 0) {
+      movement.normalize();
+      const radians = yaw * Math.PI / 180;
+      forward.set(-Math.sin(radians), 0, -Math.cos(radians));
+      right.set(Math.cos(radians), 0, -Math.sin(radians));
+      const delta = new pc.Vec3();
+      delta.add(forward.clone().mulScalar(-movement.z));
+      delta.add(right.clone().mulScalar(movement.x));
+      const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
+      player.translate(delta.mulScalar(speed * dt));
+      player.setEulerAngles(0, Math.atan2(delta.x, delta.z) * 180 / Math.PI, 0);
+    }
+
+    const playerPos = player.getPosition();
+    const companionTarget = new pc.Vec3(playerPos.x + 1.4, 0.65 + Math.sin(elapsed * 3) * 0.1, playerPos.z + 1.5);
+    companion.setPosition(companionTarget);
+    const radians = yaw * Math.PI / 180;
+    camera.setPosition(
+      playerPos.x + Math.sin(radians) * distance,
+      playerPos.y + 4.0,
+      playerPos.z + Math.cos(radians) * distance
+    );
+    camera.lookAt(playerPos.x, playerPos.y + 0.8, playerPos.z);
+
+    const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
+    if (nearShard && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
+      shardFound = true;
+      crystal.enabled = false;
+      message && (message.textContent = 'Fragment geborgen! Das kleine Wesen fasst Vertrauen und folgt dir.');
+    } else if (!shardFound && nearShard) {
+      message && (message.textContent = 'Drücke E, um das Meridian-Fragment zu untersuchen.');
+    }
+  });
+
+  window.addEventListener('resize', () => app.resizeCanvas());
+  return { start: () => { started = true; } };
 }
