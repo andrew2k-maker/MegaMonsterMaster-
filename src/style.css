@@ -108,3 +108,20 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 .battle-panel.battle-meadow { border-color: #c1bd70aa; }
 .battle-panel.battle-meadow .battle-location { border-left-color: #c1bd70; background: #4a5127aa; }
 .battle-arena, .arena-creature, .arena-vs { display: none !important; }
+
+
+/* Touch-first controls for phones and tablets. */
+#touch-controls { display: none; }
+@media (pointer: coarse) {
+  #touch-controls { position: absolute; inset: auto 12px 18px 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; z-index: 5; pointer-events: none; }
+  .touch-dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 5px; pointer-events: auto; }
+  .touch-dpad button, .touch-actions button { border: 1px solid #ffffff55; border-radius: 13px; background: #12241fd9; color: #fff8e8; font-weight: 900; box-shadow: 0 3px 12px #0006; touch-action: none; }
+  .touch-dpad button[data-touch-move="up"] { grid-column: 2; grid-row: 1; }
+  .touch-dpad button[data-touch-move="left"] { grid-column: 1; grid-row: 2; }
+  .touch-dpad button[data-touch-move="down"] { grid-column: 2; grid-row: 2; }
+  .touch-dpad button[data-touch-move="right"] { grid-column: 3; grid-row: 2; }
+  .touch-actions { display: grid; gap: 7px; pointer-events: auto; }
+  .touch-actions button { min-width: 68px; min-height: 42px; padding: 8px; background: #263d2fe8; }
+  #hud { max-width: calc(100vw - 24px); }
+  .controls-hint { display: none; }
+}
