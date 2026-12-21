@@ -74,3 +74,24 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 .battle-actions button:disabled { opacity: .38; cursor: not-allowed; }
 .battle-panel > small { color: #aebfae; font-size: .7rem; }
 @media (max-width: 440px) { .battle-actions { grid-template-columns: 1fr; } }
+
+/* Active-time battle arena */
+.battle-panel { width: min(620px, calc(100vw - 24px)); gap: 12px; }
+.battle-arena { min-height: 132px; display: flex; align-items: center; justify-content: space-around; overflow: hidden; position: relative; border: 1px solid #78c6c766; border-radius: 14px; background: radial-gradient(ellipse at 50% 110%, #4d7660 0%, #203e3b 42%, #142b2b 100%); }
+.battle-arena::before { content: ""; position: absolute; width: 82%; height: 36px; bottom: 8px; border: 2px solid #b2d8b055; border-radius: 50%; transform: perspective(90px) rotateX(28deg); box-shadow: 0 0 25px #69c9b622; }
+.arena-creature { z-index: 1; display: grid; justify-items: center; gap: 4px; text-shadow: 0 2px 6px #000; }
+.arena-creature span { font-size: 3.2rem; filter: drop-shadow(0 7px 5px #0008); }
+.arena-creature small { font-size: .58rem; letter-spacing: .12em; color: #d5e8d2; }
+.player-creature { animation: arena-breathe 2.2s ease-in-out infinite; }
+.enemy-creature span { color: #a4eff0; font-size: 3.6rem; }
+.enemy-creature { animation: arena-hover 1.8s ease-in-out infinite; }
+.arena-vs { z-index: 1; color: #e9bd5c; font-weight: 900; font-size: .8rem; letter-spacing: .15em; }
+@keyframes arena-breathe { 50% { transform: translateY(-5px) scale(1.04); } }
+@keyframes arena-hover { 50% { transform: translateY(-9px) rotate(7deg); } }
+.battle-combatants > div { gap: 5px; }
+.battle-combatants small { color: #e9bd5c; font-size: .66rem; font-variant-numeric: tabular-nums; }
+.atb-track { height: 7px; overflow: hidden; border-radius: 99px; background: #ffffff20; }
+.atb-track i { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6bbf9a, #e9bd5c); transition: width .12s linear; }
+.enemy-atb i { background: linear-gradient(90deg, #5ca9bc, #d77b62); }
+.battle-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 500px) { .battle-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .battle-arena { min-height: 112px; } }
