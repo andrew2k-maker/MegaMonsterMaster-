@@ -127,3 +127,5 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 }
 
 #inventory-status { color: #b9df9c; font-size: .75rem; }
+
+.battle-actions button[data-battle-action="salve"] { background: #9acb8b; }
