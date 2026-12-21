@@ -755,11 +755,13 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const followDistance = Math.hypot(followDx, followDz);
     const playerSpeed = companionMoving ? (keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5) : 0;
     companionRecallBoost = Math.max(0, companionRecallBoost - dt);
-    // Wait is a true stay command; recall temporarily increases speed and closes the gap decisively.
-    if (companionMode !== 'wait' && followDistance > 11) {
+    // The companion catches up by running instead of visibly snapping across the world.
+    // A hard reposition is reserved for genuine separation (e.g. after leaving an area).
+    if (companionMode !== 'wait' && followDistance > 32) {
       companion.setPosition(companionTarget);
     } else if (companionMode !== 'wait' && followDistance > 0.12) {
-      const followSpeed = Math.max(3.2, playerSpeed * 1.18) * (followDistance > 4 ? 1.35 : 1) * (companionRecallBoost > 0 ? 2.1 : 1);
+      const distanceBoost = Math.min(7, Math.max(0, followDistance - 2) * 0.55);
+      const followSpeed = (Math.max(3.2, playerSpeed * 1.12) + distanceBoost) * (companionRecallBoost > 0 ? 1.65 : 1);
       const step = Math.min(followDistance, followSpeed * dt);
       companion.setPosition(companionCurrent.x + followDx / followDistance * step, 0, companionCurrent.z + followDz / followDistance * step);
       companion.lookAt(playerPos.x, 0, playerPos.z);
@@ -770,7 +772,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, Math.sin(elapsed * 3.2) * (companionChoice === 'cat' ? 5 : 2));
     companionHead.setLocalPosition(0, 0.85 + Math.sin(elapsed * 5) * 0.035, -0.62);
     const companionActuallyMoving = followDistance > 0.22;
-    const gait = companionActuallyMoving ? Math.sin(elapsed * (followDistance > 4 ? 15 : 10)) : 0;
+    const gait = companionActuallyMoving ? Math.sin(elapsed * (followDistance > 7 ? 17 : 10)) : 0;
     companionBody.setLocalPosition(0, 0.45 + (companionActuallyMoving ? Math.abs(gait) * 0.035 : Math.sin(elapsed * 2.2) * 0.018), 0);
     companionLegs.forEach((leg, index) => {
       const phase = index === 0 || index === 3 ? 1 : -1;
