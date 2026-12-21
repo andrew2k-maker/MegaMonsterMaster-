@@ -306,7 +306,6 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       trainingComplete = true;
       trainingDrone.enabled = false;
       try { localStorage.setItem('mmm-training-complete', 'true'); } catch { /* victory remains valid this session */ }
-      if (battleMessage) battleMessage.textContent = 'Sieg! Die Trainingsdrohne schaltet ab. Mira wird sich über deinen Erfolg freuen.';
       battleActions.forEach((button) => { button.disabled = true; });
     }
     if (battleState.turn === 'lost') battleActions.forEach((button) => { button.disabled = true; });
