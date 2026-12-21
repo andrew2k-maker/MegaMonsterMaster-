@@ -376,7 +376,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (battlePlayerAtbFill) battlePlayerAtbFill.style.width = `${battleState.player.atb}%`;
     if (battleEnemyAtbFill) battleEnemyAtbFill.style.width = `${battleState.enemy.atb}%`;
     battleActions.forEach((button) => {
-      button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed)) || (button.dataset.battleAction === 'pulse' && !battleState?.pulseReady);
+      button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed)) || (button.dataset.battleAction === 'pulse' && !battleState?.pulseReady) || (button.dataset.battleAction === 'salve' && (gathering.salves < 1 || (battleState?.player.hp ?? 0) >= (battleState?.player.maxHp ?? 0)));
     });
     if (battleState.turn === 'won') {
       if (!victoryRewardGranted) {
@@ -400,6 +400,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     button.addEventListener('click', () => {
       const action = button.dataset.battleAction as BattleAction | undefined;
       if (!battleState || !action || battleState.turn !== 'player') return;
+      if (action === 'salve') {
+        if (gathering.salves < 1 || battleState.player.hp >= battleState.player.maxHp) return;
+        gathering.salves -= 1;
+        saveGathering();
+      }
       battleState = performPlayerAction(battleState, action);
       renderBattle();
     });
