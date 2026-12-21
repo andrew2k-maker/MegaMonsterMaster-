@@ -125,3 +125,5 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
   #hud { max-width: calc(100vw - 24px); }
   .controls-hint { display: none; }
 }
+
+#inventory-status { color: #b9df9c; font-size: .75rem; }
