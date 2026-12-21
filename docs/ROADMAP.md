@@ -14,6 +14,8 @@
 - [x] Player movement boundaries
 - [x] Automated TypeScript check and production build in GitHub Actions
 - [ ] Replace primitive companion and fox placeholders with production-quality animal models
+- [x] Add mobile touch movement, interaction, leash and team controls
+- [x] Smooth companion follow movement and add a responsive tail animation
 - [ ] Add animation sets, sounds and more convincing animal behaviour
 - [x] Mentor NPC Mira Tal, opening dialogue and persistent first quest
 - [x] Team/refuge management panel with swapping between active team and refuge
