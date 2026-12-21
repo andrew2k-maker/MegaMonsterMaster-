@@ -135,6 +135,17 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const companionLeftEar = petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   const companionRightEar = petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   const companionTail = petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
+  const companionLegs = [
+    petPart('Front left paw', 'capsule', new pc.Vec3(-0.3, 0.12, -0.55), new pc.Vec3(0.22, 0.42, 0.22), dogMat),
+    petPart('Front right paw', 'capsule', new pc.Vec3(0.3, 0.12, -0.55), new pc.Vec3(0.22, 0.42, 0.22), dogMat),
+    petPart('Back left paw', 'capsule', new pc.Vec3(-0.3, 0.12, 0.58), new pc.Vec3(0.24, 0.46, 0.24), dogMat),
+    petPart('Back right paw', 'capsule', new pc.Vec3(0.3, 0.12, 0.58), new pc.Vec3(0.24, 0.46, 0.24), dogMat),
+  ];
+  const companionNoseMat = makeMaterial(new pc.Color(0.10, 0.08, 0.07));
+  petPart('Nose', 'sphere', new pc.Vec3(0, 0.76, -1.02), new pc.Vec3(0.14, 0.11, 0.12), companionNoseMat);
+  const companionEyeMat = makeMaterial(new pc.Color(0.035, 0.03, 0.025));
+  petPart('Left eye', 'sphere', new pc.Vec3(-0.25, 0.98, -0.91), new pc.Vec3(0.075, 0.085, 0.06), companionEyeMat);
+  petPart('Right eye', 'sphere', new pc.Vec3(0.25, 0.98, -0.91), new pc.Vec3(0.075, 0.085, 0.06), companionEyeMat);
   app.root.addChild(companion);
   companion.setPosition(2, 0, 19);
   companion.enabled = false;
@@ -536,7 +547,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const x = (keyboard.isPressed(pc.KEY_D) || touchDirections.has('right') ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) || touchDirections.has('left') ? 1 : 0);
     const z = (keyboard.isPressed(pc.KEY_S) || touchDirections.has('down') ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) || touchDirections.has('up') ? 1 : 0);
     movement.set(x, 0, z);
-    if (movement.lengthSq() > 0) {
+    const companionMoving = movement.lengthSq() > 0.02;
+    if (companionMoving) {
       movement.normalize();
       const radians = yaw * Math.PI / 180;
       forward.set(-Math.sin(radians), 0, -Math.cos(radians));
@@ -575,6 +587,13 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     companion.lookAt(playerPos.x, 0, playerPos.z);
     companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, Math.sin(elapsed * 3.2) * (companionChoice === 'cat' ? 5 : 2));
     companionHead.setLocalPosition(0, 0.85 + Math.sin(elapsed * 5) * 0.035, -0.62);
+    const gait = companionMoving ? Math.sin(elapsed * 12) : 0;
+    companionLegs.forEach((leg, index) => {
+      const phase = index === 0 || index === 3 ? 1 : -1;
+      const lift = companionMoving ? Math.max(0, Math.sin(elapsed * 12 * phase + (index % 2) * Math.PI)) * 0.16 : 0;
+      leg.setLocalPosition(index % 2 === 0 ? -0.3 : 0.3, 0.12 + lift, index < 2 ? -0.55 : 0.58);
+      leg.setLocalEulerAngles(companionMoving ? gait * phase * 18 : 0, 0, 0);
+    });
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
       playerPos.x + Math.sin(radians) * Math.cos(pitch * Math.PI / 180) * distance,
