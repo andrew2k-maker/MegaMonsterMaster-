@@ -136,6 +136,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   app.root.addChild(wildFox);
   wildFox.setPosition(-4, 0, -6);
   let foxTrust = 0;
+  let leashProgress = 0;
   let foxTamed = false;
   let roster: AnimalRoster = createEmptyRoster();
   try {
@@ -433,18 +434,24 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       foxTrust = Math.min(3, foxTrust + 1);
       const trustText = ['Der Fuchs beobachtet dich vorsichtig.', 'Er bleibt stehen und schnuppert. Das Vertrauen wächst.', 'Der Fuchs kommt ein Stück näher.', 'Der Fuchs wirkt ruhig. Du kannst jetzt vorsichtig die Leine einsetzen.'];
       if (message) message.textContent = trustText[foxTrust];
-      if (foxTrust >= 3 && captureHint) captureHint.textContent = 'Vertrauen aufgebaut. Drücke L, um die Leine vorsichtig anzulegen.';
+      if (foxTrust >= 3 && captureHint) captureHint.textContent = 'Vertrauen aufgebaut. Halte L gedrückt, um die Leine ruhig anzulegen.';
     }
-    if (nearFox && foxTrust >= 3 && keyboard.wasPressed(pc.KEY_L)) {
-      foxTamed = true;
-      if (capturePanel) capturePanel.classList.remove('hidden');
-      if (captureHint) captureHint.textContent = 'Der Fuchs hat Vertrauen gefasst. Gib ihm jetzt einen Namen.';
-      message && (message.textContent = 'Geschafft! Du hast den Fuchs behutsam mit der Leine gesichert.');
+    if (nearFox && foxTrust >= 3 && keyboard.isPressed(pc.KEY_L)) {
+      leashProgress = Math.min(1.5, leashProgress + dt);
+      message && (message.textContent = `Leine ruhig halten … ${Math.round((leashProgress / 1.5) * 100)} %`);
+      if (leashProgress >= 1.5) {
+        foxTamed = true;
+        if (capturePanel) capturePanel.classList.remove('hidden');
+        if (captureHint) captureHint.textContent = 'Der Fuchs hat Vertrauen gefasst. Gib ihm jetzt einen Namen.';
+        message && (message.textContent = 'Geschafft! Du hast den Fuchs behutsam mit der Leine gesichert.');
+      }
+    } else if (leashProgress > 0 && !foxTamed) {
+      leashProgress = Math.max(0, leashProgress - dt * 1.8);
     }
     if (nearFox && foxTrust < 3) {
       message && (message.textContent = `Wilder Fuchs · Vertrauen ${foxTrust}/3 · Drücke E, um ruhig Kontakt aufzunehmen.`);
     } else if (nearFox && foxTrust >= 3 && !foxTamed) {
-      message && (message.textContent = 'Der Fuchs vertraut dir. Drücke L, um die Leine anzulegen.');
+      message && (message.textContent = 'Der Fuchs vertraut dir. Halte L, um die Leine ruhig anzulegen.');
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
     if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
