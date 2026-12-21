@@ -114,12 +114,10 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 #touch-controls { display: none; }
 @media (pointer: coarse) {
   #game-root.playing #touch-controls { position: absolute; inset: auto 12px 18px 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; z-index: 5; pointer-events: none; }
-  .touch-dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 5px; pointer-events: auto; }
-  .touch-dpad button, .touch-actions button { border: 1px solid #ffffff55; border-radius: 13px; background: #12241fd9; color: #fff8e8; font-weight: 900; box-shadow: 0 3px 12px #0006; touch-action: none; }
-  .touch-dpad button[data-touch-move="up"] { grid-column: 2; grid-row: 1; }
-  .touch-dpad button[data-touch-move="left"] { grid-column: 1; grid-row: 2; }
-  .touch-dpad button[data-touch-move="down"] { grid-column: 2; grid-row: 2; }
-  .touch-dpad button[data-touch-move="right"] { grid-column: 3; grid-row: 2; }
+  .touch-joystick { position: relative; width: 142px; height: 142px; flex: 0 0 142px; border-radius: 50%; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle, #ffffff12 0 38%, #14291fc9 39% 68%, #ffffff12 69% 100%); border: 1px solid #ffffff55; box-shadow: 0 5px 18px #0007, inset 0 0 18px #ffffff12; }
+  .joystick-ring { position: absolute; inset: 18%; border: 1px solid #ffffff35; border-radius: 50%; pointer-events: none; }
+  .joystick-thumb { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%, -50%); background: linear-gradient(145deg, #d7d1b4, #667d68); border: 2px solid #f3ead0cc; box-shadow: 0 4px 12px #0009, inset 0 2px 4px #ffffff88; pointer-events: none; will-change: transform; }
+  .touch-actions button { border: 1px solid #ffffff55; border-radius: 13px; background: #12241fd9; color: #fff8e8; font-weight: 900; box-shadow: 0 3px 12px #0006; touch-action: none; }
   .touch-actions { display: grid; gap: 7px; pointer-events: auto; }
   .touch-actions button { min-width: 68px; min-height: 42px; padding: 8px; background: #263d2fe8; }
   #hud { max-width: calc(100vw - 24px); }
