@@ -1,5 +1,6 @@
 import * as pc from 'playcanvas';
 import { createEmptyRoster, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
+import { advanceOpeningQuest, createInitialStoryProgress, openingQuestLabel, type StoryProgress } from './systems/storyProgress';
 
 type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
 
@@ -84,6 +85,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
 
   const player = primitive('Player', 'capsule', new pc.Vec3(0, 1, 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
+  const mentorMat = makeMaterial(new pc.Color(0.24, 0.34, 0.29));
+  const mentorFace = makeMaterial(new pc.Color(0.70, 0.53, 0.39));
+  const mentor = primitive('Mira Tal', 'capsule', new pc.Vec3(4, 0.95, 13), new pc.Vec3(0.82, 1.8, 0.82), mentorMat);
+  primitive('Mira Tal face', 'sphere', new pc.Vec3(4, 1.95, 13), new pc.Vec3(0.48, 0.48, 0.48), mentorFace);
   const companion = new pc.Entity('Loyal companion');
   const dogMat = makeMaterial(new pc.Color(0.58, 0.34, 0.18));
   const creamMat = makeMaterial(new pc.Color(0.82, 0.70, 0.51));
@@ -143,7 +148,14 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   if (foxTamed) wildFox.enabled = false;
 
   let started = false;
-  let shardFound = localStorage.getItem('mmm-shard-found') === 'true';
+  let storyProgress: StoryProgress = createInitialStoryProgress();
+  try {
+    const savedStory = localStorage.getItem('mmm-story');
+    if (savedStory) storyProgress = JSON.parse(savedStory) as StoryProgress;
+  } catch {
+    storyProgress = createInitialStoryProgress();
+  }
+  let shardFound = storyProgress.signalShardFound || localStorage.getItem('mmm-shard-found') === 'true';
   if (shardFound) crystal.enabled = false;
   let elapsed = 0;
   let yaw = 0;
@@ -163,6 +175,23 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const animalNameButton = document.querySelector<HTMLButtonElement>('#animal-name-button');
   const rosterCount = document.querySelector<HTMLElement>('#roster-count');
   const captureHint = document.querySelector<HTMLElement>('#capture-hint');
+  const questObjective = document.querySelector<HTMLElement>('#quest-objective');
+  const dialoguePanel = document.querySelector<HTMLElement>('#dialogue-panel');
+  const dialogueSpeaker = document.querySelector<HTMLElement>('#dialogue-speaker');
+  const dialogueText = document.querySelector<HTMLElement>('#dialogue-text');
+  const dialogueNext = document.querySelector<HTMLButtonElement>('#dialogue-next');
+  const mentorLines = [
+    'Mira Tal: Da bist du ja. Das alte Meridian-Archiv sendet seit heute Nacht wieder ein Signal.',
+    'Mira Tal: Früher hielt dieses Netzwerk die Landschaft im Gleichgewicht. Jetzt wissen wir kaum noch, was dort unten erwacht.',
+    'Mira Tal: Geh zum leuchtenden Fragment im Grünen Becken. Berühre es nicht unvorsichtig – sieh es dir zuerst genau an.',
+  ];
+  let dialogueIndex = 0;
+  let dialogueOpen = false;
+  const saveStory = () => {
+    try { localStorage.setItem('mmm-story', JSON.stringify(storyProgress)); } catch { /* progress remains in this session */ }
+    if (questObjective) questObjective.textContent = openingQuestLabel(storyProgress);
+  };
+  if (questObjective) questObjective.textContent = openingQuestLabel(storyProgress);
   const renderRosterCount = () => {
     if (rosterCount) rosterCount.textContent = `Team: ${roster.active.length}/3 zusätzliche Tiere · Refugium: ${roster.refuge.length}`;
   };
@@ -224,6 +253,20 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const hudTitle = document.querySelector<HTMLElement>('#hud strong');
     if (hudTitle) hudTitle.textContent = `${playerName} & ${companionName}`;
     message && (message.textContent = `${companionName}, dein ${companionLabel}, begleitet dich. Finde das Meridian-Signalfragment.`);
+  });
+
+  dialogueNext?.addEventListener('click', () => {
+    dialogueIndex += 1;
+    if (dialogueIndex >= mentorLines.length) {
+      dialogueOpen = false;
+      dialoguePanel?.classList.add('hidden');
+      storyProgress = advanceOpeningQuest(storyProgress, 'talk-to-mentor');
+      saveStory();
+      if (message) message.textContent = 'Mira hat dir den Auftrag gegeben. Folge dem Signal zum alten Meridian-Fragment.';
+      return;
+    }
+    if (dialogueText) dialogueText.textContent = mentorLines[dialogueIndex];
+    if (dialogueNext) dialogueNext.textContent = dialogueIndex === mentorLines.length - 1 ? 'Verstanden' : 'Weiter';
   });
 
   animalNameButton?.addEventListener('click', () => {
@@ -316,6 +359,18 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     );
     camera.lookAt(playerPos.x, playerPos.y + 0.8, playerPos.z);
 
+    const nearMentor = storyProgress.openingQuest === 'meet-mentor' && playerPos.distance(mentor.getPosition()) < 3.8;
+    if (nearMentor && keyboard.wasPressed(pc.KEY_E) && !dialogueOpen) {
+      dialogueOpen = true;
+      dialogueIndex = 0;
+      if (dialogueSpeaker) dialogueSpeaker.textContent = 'Mira Tal · Archivarin von Dämmerhain';
+      if (dialogueText) dialogueText.textContent = mentorLines[0];
+      if (dialogueNext) dialogueNext.textContent = mentorLines.length === 1 ? 'Verstanden' : 'Weiter';
+      dialoguePanel?.classList.remove('hidden');
+    }
+    if (nearMentor && !dialogueOpen) {
+      message && (message.textContent = 'Mira Tal · Drücke E, um mit ihr zu sprechen.');
+    }
     const foxPos = wildFox.getPosition();
     const nearFox = !foxTamed && playerPos.distance(foxPos) < 3.8;
     if (nearFox && keyboard.wasPressed(pc.KEY_E)) {
@@ -336,12 +391,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       message && (message.textContent = 'Der Fuchs vertraut dir. Drücke L, um die Leine anzulegen.');
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
-    if (nearShard && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
+    if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
       shardFound = true;
       crystal.enabled = false;
+      storyProgress = advanceOpeningQuest(storyProgress, 'find-signal');
+      saveStory();
       try { localStorage.setItem('mmm-shard-found', 'true'); } catch { /* progress remains in this session */ }
       message && (message.textContent = 'Fragment geborgen! Das Meridian-Signal ist nun Teil deiner Aufzeichnungen.');
-    } else if (!shardFound && nearShard) {
+    } else if (nearShard && storyProgress.openingQuest === 'meet-mentor') {
+      message && (message.textContent = 'Das Fragment ist instabil. Sprich zuerst mit Mira Tal.');
+    } else if (!shardFound && nearShard && storyProgress.openingQuest === 'find-signal') {
       message && (message.textContent = 'Drücke E, um das Meridian-Fragment zu untersuchen.');
     }
   });
