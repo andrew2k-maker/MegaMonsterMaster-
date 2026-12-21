@@ -11,3 +11,10 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 #boot-status { color: #c1d0c0; font-size: .8rem; }
 #hud { position: absolute; left: 16px; top: 16px; display: flex; flex-direction: column; gap: 4px; padding: 12px 15px; border: 1px solid #ffffff24; border-radius: 12px; background: #12241dcc; pointer-events: none; }
 #hud span { color: #c7d5c7; font-size: .82rem; }
+#boot-screen h2 { margin: 8px 0 0; font-size: 1.1rem; }
+.companion-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.companion-choice { min-width: 150px; display: grid; justify-items: center; gap: 5px; padding: 14px 18px; border: 1px solid #ffffff40; border-radius: 14px; background: #20372ddd; color: #f4f1df; cursor: pointer; }
+.companion-choice.selected { border: 2px solid #e9bd5c; background: #3a4930; }
+.companion-choice small { color: #c7d5c7; }
+.pet-emoji { font-size: 2rem; }
+#start-button:disabled { opacity: .45; cursor: not-allowed; }
