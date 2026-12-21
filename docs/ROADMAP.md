@@ -35,7 +35,7 @@
 - [ ] Creature roster, attributes, abilities, growth and bonding
 
 ## Phase 3 – Survival and construction
-- [ ] Gathering, inventory and equipment
+- [x] Gathering herbs, persistent inventory and basic salve crafting\n- [x] Consumable healing salves usable during companion battles\n- [ ] Equipment and expanded inventory
 - [ ] Crafting recipes and workstations
 - [ ] Grid/snap building and base upgrades
 - [ ] Faction reputation and world-state changes
