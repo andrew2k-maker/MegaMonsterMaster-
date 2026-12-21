@@ -1,6 +1,7 @@
 import * as pc from 'playcanvas';
 import { createEmptyRoster, moveFromRefuge, moveToRefuge, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 import { advanceOpeningQuest, createInitialStoryProgress, openingQuestLabel, type StoryProgress } from './systems/storyProgress';
+import { createTrainingBattle, performEnemyTurn, performPlayerAction, type BattleAction, type BattleState } from './systems/battleSystem';
 
 type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
 
@@ -85,6 +86,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
 
   const player = primitive('Player', 'capsule', new pc.Vec3(0, 1, 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
+  const droneMat = makeMaterial(new pc.Color(0.28, 0.48, 0.52), new pc.Color(0.04, 0.18, 0.2));
+  const trainingDrone = primitive('Meridian training drone', 'box', new pc.Vec3(8, 1, -19), new pc.Vec3(1.3, 1.6, 1.0), droneMat);
+  primitive('Drone eye', 'sphere', new pc.Vec3(8, 1.15, -19.55), new pc.Vec3(0.42, 0.42, 0.16), mats.crystal);
   const mentorMat = makeMaterial(new pc.Color(0.24, 0.34, 0.29));
   const mentorFace = makeMaterial(new pc.Color(0.70, 0.53, 0.39));
   const mentor = primitive('Mira Tal', 'capsule', new pc.Vec3(4, 0.95, 13), new pc.Vec3(0.82, 1.8, 0.82), mentorMat);
@@ -182,6 +186,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const teamPanel = document.querySelector<HTMLElement>('#team-panel');
   const teamList = document.querySelector<HTMLElement>('#team-list');
   const teamClose = document.querySelector<HTMLButtonElement>('#team-close');
+  const battlePanel = document.querySelector<HTMLElement>('#battle-panel');
+  const battleMessage = document.querySelector<HTMLElement>('#battle-message');
+  const battlePlayerName = document.querySelector<HTMLElement>('#battle-player-name');
+  const battleEnemyName = document.querySelector<HTMLElement>('#battle-enemy-name');
+  const battlePlayerHp = document.querySelector<HTMLElement>('#battle-player-hp');
+  const battleEnemyHp = document.querySelector<HTMLElement>('#battle-enemy-hp');
+  const battleActions = document.querySelectorAll<HTMLButtonElement>('[data-battle-action]');
+  const battleClose = document.querySelector<HTMLButtonElement>('#battle-close');
+  let battleState: BattleState | null = null;
+  let trainingComplete = false;
   const captureHint = document.querySelector<HTMLElement>('#capture-hint');
   const questObjective = document.querySelector<HTMLElement>('#quest-objective');
   const dialoguePanel = document.querySelector<HTMLElement>('#dialogue-panel');
@@ -243,6 +257,42 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     renderTeamPanel();
   };
   renderRosterCount();
+  const renderBattle = () => {
+    if (!battleState) return;
+    if (battleMessage) battleMessage.textContent = battleState.message;
+    if (battlePlayerName) battlePlayerName.textContent = battleState.player.name;
+    if (battleEnemyName) battleEnemyName.textContent = battleState.enemy.name;
+    if (battlePlayerHp) battlePlayerHp.textContent = `${battleState.player.hp}/${battleState.player.maxHp} HP`;
+    if (battleEnemyHp) battleEnemyHp.textContent = `${battleState.enemy.hp}/${battleState.enemy.maxHp} HP`;
+    battleActions.forEach((button) => {
+      button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed));
+    });
+    if (battleState.turn === 'won') {
+      trainingComplete = true;
+      trainingDrone.enabled = false;
+      if (battleMessage) battleMessage.textContent += ' Mira wird sich über deinen Erfolg freuen.';
+      battleActions.forEach((button) => { button.disabled = true; });
+    }
+    if (battleState.turn === 'lost') battleActions.forEach((button) => { button.disabled = true; });
+  };
+  const finishEnemyTurn = () => {
+    if (!battleState || battleState.turn !== 'enemy') return;
+    battleState = performEnemyTurn(battleState);
+    renderBattle();
+  };
+  battleActions.forEach((button) => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.battleAction as BattleAction | undefined;
+      if (!battleState || !action || battleState.turn !== 'player') return;
+      battleState = performPlayerAction(battleState, action);
+      renderBattle();
+      if (battleState.turn === 'enemy') finishEnemyTurn();
+    });
+  });
+  battleClose?.addEventListener('click', () => {
+    battlePanel?.classList.add('hidden');
+    battleState = null;
+  });
   type SavedProfile = { playerName: string; companionName: string; companionChoice: 'dog' | 'cat' };
   let savedProfile: SavedProfile | null = null;
   try {
@@ -381,6 +431,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       teamPanel?.classList.add('hidden');
       dialoguePanel?.classList.add('hidden');
       dialogueOpen = false;
+      if (battleState?.turn === 'player' || battleState?.turn === 'won' || battleState?.turn === 'lost') battlePanel?.classList.add('hidden');
     }
     const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
     const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
@@ -452,6 +503,19 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       message && (message.textContent = `Wilder Fuchs · Vertrauen ${foxTrust}/3 · Drücke E, um ruhig Kontakt aufzunehmen.`);
     } else if (nearFox && foxTrust >= 3 && !foxTamed) {
       message && (message.textContent = 'Der Fuchs vertraut dir. Halte L, um die Leine ruhig anzulegen.');
+    }
+    const nearDrone = playerPos.distance(trainingDrone.getPosition()) < 3.5;
+    if (nearDrone && shardFound && !trainingComplete && !battleState && keyboard.wasPressed(pc.KEY_E)) {
+      const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
+      battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
+      battlePanel?.classList.remove('hidden');
+      renderBattle();
+    } else if (nearDrone && !shardFound) {
+      message && (message.textContent = 'Die Meridian-Drohne ist noch inaktiv. Sichere zuerst das Signalfragment.');
+    } else if (nearDrone && trainingComplete) {
+      message && (message.textContent = 'Die Trainingsdrohne ist deaktiviert. Das Training ist abgeschlossen.');
+    } else if (nearDrone && !battleState) {
+      message && (message.textContent = 'Meridian-Trainingsdrohne · Drücke E, um den Begleiter trainieren zu lassen.');
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
     if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
