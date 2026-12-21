@@ -435,8 +435,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       teamPanel?.classList.add('hidden');
       dialoguePanel?.classList.add('hidden');
       dialogueOpen = false;
-      if (battleState?.turn === 'player' || battleState?.turn === 'won' || battleState?.turn === 'lost') battlePanel?.classList.add('hidden');
+      if (battleState) battlePanel?.classList.add('hidden');
     }
+    if (!battlePanel?.classList.contains('hidden')) return;
     const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
     const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
     movement.set(x, 0, z);
