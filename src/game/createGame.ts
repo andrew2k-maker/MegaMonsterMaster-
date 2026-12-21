@@ -2,6 +2,7 @@ import * as pc from 'playcanvas';
 import { createEmptyRoster, moveFromRefuge, moveToRefuge, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 import { advanceOpeningQuest, createInitialStoryProgress, openingQuestLabel, type StoryProgress } from './systems/storyProgress';
 import { advanceBattleTime, createTrainingBattle, performPlayerAction, type BattleAction, type BattleState } from './systems/battleSystem';
+import { awardVictory, createInitialProgression, experienceToNextLevel, type ProgressionState } from './systems/progression';
 
 type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
 
@@ -202,6 +203,17 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const battleActions = document.querySelectorAll<HTMLButtonElement>('[data-battle-action]');
   const battleClose = document.querySelector<HTMLButtonElement>('#battle-close');
   let battleState: BattleState | null = null;
+  let progression: ProgressionState = createInitialProgression();
+  try {
+    const savedProgression = localStorage.getItem('mmm-progression');
+    if (savedProgression) progression = { ...createInitialProgression(), ...JSON.parse(savedProgression) as Partial<ProgressionState> };
+  } catch { progression = createInitialProgression(); }
+  let victoryRewardGranted = false;
+  const progressionLabel = document.querySelector<HTMLElement>('#progression-status');
+  const renderProgression = () => {
+    if (progressionLabel) progressionLabel.textContent = `Level ${progression.level} · EP ${progression.experience}/${experienceToNextLevel(progression)} · Siege ${progression.victories}`;
+  };
+  renderProgression();
   let trainingComplete = false;
   try { trainingComplete = localStorage.getItem('mmm-training-complete') === 'true'; } catch { trainingComplete = false; }
   if (trainingComplete) trainingDrone.enabled = false;
@@ -281,6 +293,16 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed)) || (button.dataset.battleAction === 'pulse' && !battleState?.pulseReady);
     });
     if (battleState.turn === 'won') {
+      if (!victoryRewardGranted) {
+        const reward = awardVictory(progression);
+        progression = reward.state;
+        victoryRewardGranted = true;
+        try { localStorage.setItem('mmm-progression', JSON.stringify(progression)); } catch { /* progression remains valid this session */ }
+        renderProgression();
+        if (battleMessage) battleMessage.textContent = reward.levelsGained > 0
+          ? `Sieg! +${reward.gained} EP. Levelaufstieg auf Level ${progression.level}!`
+          : `Sieg! +${reward.gained} EP. Noch ${experienceToNextLevel(progression) - progression.experience} EP bis Level ${progression.level + 1}.`;
+      }
       trainingComplete = true;
       trainingDrone.enabled = false;
       try { localStorage.setItem('mmm-training-complete', 'true'); } catch { /* victory remains valid this session */ }
@@ -523,6 +545,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       if (!battleState || battleState.turn === 'lost') {
         const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
         battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
+        victoryRewardGranted = false;
       }
       const battlePosition = player.getPosition();
       const area = Math.abs(battlePosition.x) > 12 ? 'creek' : (battlePosition.z < -5 ? 'ruins' : (Math.abs(battlePosition.x) > 5 || battlePosition.z < 5 ? 'forest' : 'meadow'));
