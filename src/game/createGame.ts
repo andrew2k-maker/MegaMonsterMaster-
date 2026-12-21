@@ -147,7 +147,36 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   } catch {
     savedCheckpoint = null;
   }
-  const player = primitive('Player', 'capsule', new pc.Vec3(savedCheckpoint?.x ?? 0, 1, savedCheckpoint?.z ?? 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
+  const player = new pc.Entity('Player character');
+  player.setPosition(savedCheckpoint?.x ?? 0, 1, savedCheckpoint?.z ?? 17);
+  app.root.addChild(player);
+  // A readable, stylised human silhouette replaces the capsule placeholder.
+  const characterSkin = makeMaterial(new pc.Color(0.72, 0.48, 0.34));
+  const characterCloth = makeMaterial(new pc.Color(0.16, 0.29, 0.34));
+  const characterLeather = makeMaterial(new pc.Color(0.20, 0.15, 0.11));
+  const characterHair = makeMaterial(new pc.Color(0.12, 0.09, 0.07));
+  const characterParts: pc.Entity[] = [];
+  const characterPart = (name: string, type: PrimitiveType, pos: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) => {
+    const part = new pc.Entity(name);
+    part.addComponent('render', { type, material });
+    part.setLocalPosition(pos);
+    part.setLocalScale(scale);
+    player.addChild(part);
+    characterParts.push(part);
+    return part;
+  };
+  characterPart('Travel jacket', 'capsule', new pc.Vec3(0, 0.02, 0), new pc.Vec3(0.66, 0.9, 0.42), characterCloth);
+  characterPart('Neck', 'cylinder', new pc.Vec3(0, 0.62, -0.02), new pc.Vec3(0.19, 0.2, 0.19), characterSkin);
+  characterPart('Head', 'sphere', new pc.Vec3(0, 0.91, -0.04), new pc.Vec3(0.42, 0.48, 0.4), characterSkin);
+  characterPart('Hair', 'sphere', new pc.Vec3(0, 1.12, 0.015), new pc.Vec3(0.44, 0.31, 0.42), characterHair);
+  characterPart('Left arm', 'capsule', new pc.Vec3(-0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
+  characterPart('Right arm', 'capsule', new pc.Vec3(0.43, 0.08, -0.02), new pc.Vec3(0.19, 0.66, 0.19), characterCloth);
+  characterPart('Left hand', 'sphere', new pc.Vec3(-0.44, -0.34, -0.02), new pc.Vec3(0.17, 0.17, 0.17), characterSkin);
+  characterPart('Right hand', 'sphere', new pc.Vec3(0.44, -0.34, -0.02), new pc.Vec3(0.17, 0.17, 0.17), characterSkin);
+  characterPart('Left trouser leg', 'capsule', new pc.Vec3(-0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
+  characterPart('Right trouser leg', 'capsule', new pc.Vec3(0.19, -0.69, 0), new pc.Vec3(0.22, 0.63, 0.23), characterLeather);
+  characterPart('Left boot', 'box', new pc.Vec3(-0.19, -1.02, -0.1), new pc.Vec3(0.3, 0.16, 0.43), characterHair);
+  characterPart('Right boot', 'box', new pc.Vec3(0.19, -1.02, -0.1), new pc.Vec3(0.3, 0.16, 0.43), characterHair);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
   const droneMat = makeMaterial(new pc.Color(0.28, 0.48, 0.52), new pc.Color(0.04, 0.18, 0.2));
   const trainingDrone = primitive('Meridian training drone', 'box', new pc.Vec3(8, 1, -19), new pc.Vec3(1.3, 1.6, 1.0), droneMat);
@@ -658,26 +687,37 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const playerPos = player.getPosition();
     const playerYaw = player.getEulerAngles().y * Math.PI / 180;
     const companionTarget = new pc.Vec3(
-      playerPos.x - Math.sin(playerYaw) * 1.45 + Math.cos(playerYaw) * 0.85,
-      Math.sin(elapsed * 5) * 0.045,
-      playerPos.z - Math.cos(playerYaw) * 1.45 - Math.sin(playerYaw) * 0.85,
+      playerPos.x - Math.sin(playerYaw) * 2.15 + Math.cos(playerYaw) * 0.55,
+      0,
+      playerPos.z - Math.cos(playerYaw) * 2.15 - Math.sin(playerYaw) * 0.55,
     );
     const companionCurrent = companion.getPosition();
-    const followBlend = Math.min(1, dt * 7);
-    companion.setPosition(
-      companionCurrent.x + (companionTarget.x - companionCurrent.x) * followBlend,
-      companionCurrent.y + (companionTarget.y - companionCurrent.y) * followBlend,
-      companionCurrent.z + (companionTarget.z - companionCurrent.z) * followBlend,
-    );
-    companion.lookAt(playerPos.x, 0, playerPos.z);
+    const followDx = companionTarget.x - companionCurrent.x;
+    const followDz = companionTarget.z - companionCurrent.z;
+    const followDistance = Math.hypot(followDx, followDz);
+    const playerSpeed = companionMoving ? (keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5) : 0;
+    // Catch up decisively when left behind; otherwise use bounded movement instead of rubber-band drifting.
+    if (followDistance > 11) {
+      companion.setPosition(companionTarget);
+    } else if (followDistance > 0.12) {
+      const followSpeed = Math.max(3.2, playerSpeed * 1.18) * (followDistance > 4 ? 1.35 : 1);
+      const step = Math.min(followDistance, followSpeed * dt);
+      companion.setPosition(companionCurrent.x + followDx / followDistance * step, 0, companionCurrent.z + followDz / followDistance * step);
+      companion.lookAt(playerPos.x, 0, playerPos.z);
+    } else {
+      companion.setPosition(companionCurrent.x, 0, companionCurrent.z);
+      if (companionMoving) companion.lookAt(playerPos.x, 0, playerPos.z);
+    }
     companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, Math.sin(elapsed * 3.2) * (companionChoice === 'cat' ? 5 : 2));
     companionHead.setLocalPosition(0, 0.85 + Math.sin(elapsed * 5) * 0.035, -0.62);
-    const gait = companionMoving ? Math.sin(elapsed * 12) : 0;
+    const companionActuallyMoving = followDistance > 0.22;
+    const gait = companionActuallyMoving ? Math.sin(elapsed * (followDistance > 4 ? 15 : 10)) : 0;
+    companionBody.setLocalPosition(0, 0.45 + (companionActuallyMoving ? Math.abs(gait) * 0.035 : Math.sin(elapsed * 2.2) * 0.018), 0);
     companionLegs.forEach((leg, index) => {
       const phase = index === 0 || index === 3 ? 1 : -1;
-      const lift = companionMoving ? Math.max(0, Math.sin(elapsed * 12 * phase + (index % 2) * Math.PI)) * 0.16 : 0;
-      leg.setLocalPosition(index % 2 === 0 ? -0.3 : 0.3, 0.12 + lift, index < 2 ? -0.55 : 0.58);
-      leg.setLocalEulerAngles(companionMoving ? gait * phase * 18 : 0, 0, 0);
+      const stride = companionActuallyMoving ? gait * phase * 22 : 0;
+      leg.setLocalPosition(index % 2 === 0 ? -0.3 : 0.3, 0.12 + (companionActuallyMoving ? Math.max(0, Math.sin(elapsed * 15 * phase + (index % 2) * Math.PI)) * 0.12 : 0), index < 2 ? -0.55 : 0.58);
+      leg.setLocalEulerAngles(stride, 0, 0);
     });
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
