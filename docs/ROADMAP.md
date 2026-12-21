@@ -17,6 +17,7 @@
 - [x] Add mobile touch movement, interaction, leash and team controls
 - [x] Smooth companion follow movement and add a responsive tail animation
 - [x] Improve dog/cat visual differentiation and directional companion positioning
+- [x] Add procedural paw gait and facial details for the permanent companion
 - [x] Automatically save and restore local player position and camera checkpoint
 - [x] Add vertical camera orbit with clamped pitch and checkpoint persistence
 - [ ] Add animation sets, sounds and more convincing animal behaviour
