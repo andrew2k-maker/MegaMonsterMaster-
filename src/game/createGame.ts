@@ -443,7 +443,6 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const right = new pc.Vec3();
   const movement = new pc.Vec3();
   const frameDelta = new pc.Vec3();
-  const touchControls = document.querySelector<HTMLElement>('#touch-controls');
   const touchMoveButtons = document.querySelectorAll<HTMLButtonElement>('[data-touch-move]');
   touchMoveButtons.forEach((button) => {
     const direction = button.dataset.touchMove;
@@ -501,10 +500,14 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       const radians = yaw * Math.PI / 180;
       forward.set(-Math.sin(radians), 0, -Math.cos(radians));
       right.set(Math.cos(radians), 0, -Math.sin(radians));
-      frameDelta.copy(forward).mulScalar(-movement.z);
-      frameDelta.add(right.clone().mulScalar(movement.x));
+      frameDelta.set(
+        -forward.x * movement.z + right.x * movement.x,
+        0,
+        -forward.z * movement.z + right.z * movement.x,
+      );
       const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
-      player.translate(frameDelta.clone().mulScalar(speed * dt));
+      frameDelta.mulScalar(speed * dt);
+      player.translate(frameDelta);
       const boundedPosition = player.getPosition();
       player.setPosition(new pc.Vec3(
         Math.max(-48, Math.min(48, boundedPosition.x)),
@@ -534,7 +537,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     camera.lookAt(playerPos.x, playerPos.y + 0.8, playerPos.z);
 
     const nearMentor = storyProgress.openingQuest === 'meet-mentor' && playerPos.distance(mentor.getPosition()) < 3.8;
-    if (nearMentor && keyboard.wasPressed(pc.KEY_E) && !dialogueOpen) {
+    if (nearMentor && interactPressed && !dialogueOpen) {
       dialogueOpen = true;
       dialogueIndex = 0;
       if (dialogueSpeaker) dialogueSpeaker.textContent = 'Mira Tal · Archivarin von Dämmerhain';
@@ -547,7 +550,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     }
     const foxPos = wildFox.getPosition();
     const nearFox = !foxTamed && playerPos.distance(foxPos) < 3.8;
-    if (nearFox && keyboard.wasPressed(pc.KEY_E)) {
+    if (nearFox && interactPressed) {
       foxTrust = Math.min(3, foxTrust + 1);
       const trustText = ['Der Fuchs beobachtet dich vorsichtig.', 'Er bleibt stehen und schnuppert. Das Vertrauen wächst.', 'Der Fuchs kommt ein Stück näher.', 'Der Fuchs wirkt ruhig. Du kannst jetzt vorsichtig die Leine einsetzen.'];
       if (message) message.textContent = trustText[foxTrust];
@@ -571,7 +574,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       message && (message.textContent = 'Der Fuchs vertraut dir. Halte L, um die Leine ruhig anzulegen.');
     }
     const nearDrone = playerPos.distance(trainingDrone.getPosition()) < 3.5;
-    if (nearDrone && shardFound && !trainingComplete && keyboard.wasPressed(pc.KEY_E)) {
+    if (nearDrone && shardFound && !trainingComplete && interactPressed) {
       if (!battleState || battleState.turn === 'lost') {
         const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
         battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
@@ -594,7 +597,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       message && (message.textContent = 'Meridian-Trainingsdrohne · Drücke E, um den Begleiter trainieren zu lassen.');
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
-    if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
+    if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && interactPressed) {
       shardFound = true;
       crystal.enabled = false;
       storyProgress = advanceOpeningQuest(storyProgress, 'find-signal');
