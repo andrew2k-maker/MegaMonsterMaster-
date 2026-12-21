@@ -18,3 +18,8 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 .companion-choice small { color: #c7d5c7; }
 .pet-emoji { font-size: 2rem; }
 #start-button:disabled { opacity: .45; cursor: not-allowed; }
+
+.name-input { width: min(320px, 85vw); border: 1px solid #ffffff55; border-radius: 10px; padding: 11px 14px; background: #10251fe8; color: #fff8e8; font: inherit; text-align: center; outline: none; }
+.name-input:focus { border-color: #e9bd5c; box-shadow: 0 0 0 3px #e9bd5c33; }
+.name-label { margin-top: 2px; color: #e8dfc8; font-size: .9rem; }
+#profile-hint { color: #c1d0c0; font-size: .75rem; }
