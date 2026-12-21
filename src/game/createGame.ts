@@ -190,6 +190,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const teamClose = document.querySelector<HTMLButtonElement>('#team-close');
   const battlePanel = document.querySelector<HTMLElement>('#battle-panel');
   const battleMessage = document.querySelector<HTMLElement>('#battle-message');
+  const battleLocation = document.querySelector<HTMLElement>('#battle-location');
   const battlePlayerName = document.querySelector<HTMLElement>('#battle-player-name');
   const battleEnemyName = document.querySelector<HTMLElement>('#battle-enemy-name');
   const battlePlayerHp = document.querySelector<HTMLElement>('#battle-player-hp');
@@ -523,6 +524,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
         const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
         battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
       }
+      const battlePosition = player.getPosition();
+      const area = Math.abs(battlePosition.x) > 12 ? 'creek' : (battlePosition.z < -5 ? 'ruins' : (Math.abs(battlePosition.x) > 5 || battlePosition.z < 5 ? 'forest' : 'meadow'));
+      battlePanel?.classList.remove('battle-forest', 'battle-ruins', 'battle-creek', 'battle-meadow');
+      battlePanel?.classList.add(`battle-${area}`);
+      if (battleLocation) battleLocation.textContent = area === 'creek' ? 'Grüner Korridor · Bachufer' : area === 'ruins' ? 'Grünes Becken · Meridian-Ruinen' : area === 'forest' ? 'Grünes Becken · Waldlichtung' : 'Grünes Becken · Wiesenpfad';
       battlePanel?.classList.remove('hidden');
       renderBattle();
     } else if (nearDrone && !shardFound) {
