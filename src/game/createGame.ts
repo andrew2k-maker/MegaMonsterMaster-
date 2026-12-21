@@ -113,8 +113,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   }
   const companionBody = petPart('Body', 'sphere', new pc.Vec3(0, 0.45, 0), new pc.Vec3(0.95, 0.68, 1.15), dogMat);
   const companionHead = petPart('Head', 'sphere', new pc.Vec3(0, 0.85, -0.62), new pc.Vec3(0.72, 0.7, 0.68), creamMat);
-  petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
-  petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
+  const companionLeftEar = petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
+  const companionRightEar = petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   const companionTail = petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
   app.root.addChild(companion);
   companion.setPosition(2, 0, 19);
@@ -374,8 +374,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (companionChoice === 'cat') {
       companionBody.render!.material = catMat;
       companionHead.render!.material = catMat;
-      companion.findByName('Left ear')?.setLocalScale(0.2, 0.72, 0.2);
-      companion.findByName('Right ear')?.setLocalScale(0.2, 0.72, 0.2);
+      companionLeftEar.render!.material = catMat;
+      companionRightEar.render!.material = catMat;
+      companionTail.render!.material = catMat;
+      companionLeftEar.setLocalScale(0.2, 0.72, 0.2);
+      companionRightEar.setLocalScale(0.2, 0.72, 0.2);
     }
     bootScreen?.classList.add('hidden');
     const companionLabel = companionChoice === 'dog' ? 'Hund' : 'Katze';
@@ -519,7 +522,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     }
 
     const playerPos = player.getPosition();
-    const companionTarget = new pc.Vec3(playerPos.x + 1.4, Math.sin(elapsed * 5) * 0.045, playerPos.z + 1.5);
+    const playerYaw = player.getEulerAngles().y * Math.PI / 180;
+    const companionTarget = new pc.Vec3(
+      playerPos.x - Math.sin(playerYaw) * 1.45 + Math.cos(playerYaw) * 0.85,
+      Math.sin(elapsed * 5) * 0.045,
+      playerPos.z - Math.cos(playerYaw) * 1.45 - Math.sin(playerYaw) * 0.85,
+    );
     const companionCurrent = companion.getPosition();
     const followBlend = Math.min(1, dt * 7);
     companion.setPosition(
@@ -528,7 +536,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       companionCurrent.z + (companionTarget.z - companionCurrent.z) * followBlend,
     );
     companion.lookAt(playerPos.x, 0, playerPos.z);
-    companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, 0);
+    companionTail.setLocalEulerAngles(Math.sin(elapsed * 8) * (companionChoice === 'cat' ? 8 : 24), 0, Math.sin(elapsed * 3.2) * (companionChoice === 'cat' ? 5 : 2));
+    companionHead.setLocalPosition(0, 0.85 + Math.sin(elapsed * 5) * 0.035, -0.62);
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
       playerPos.x + Math.sin(radians) * distance,
