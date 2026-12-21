@@ -1,6 +1,8 @@
 import * as pc from 'playcanvas';
 import { createEmptyRoster, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 
+type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
+
 export interface GameRuntime {
   start(): void;
 }
@@ -37,7 +39,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     water: makeMaterial(new pc.Color(0.08, 0.34, 0.40), new pc.Color(0.01, 0.08, 0.11)),
   };
 
-  function primitive(name: string, type: string, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial): pc.Entity {
+  function primitive(name: string, type: PrimitiveType, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial): pc.Entity {
     const entity = new pc.Entity(name);
     entity.addComponent('render', { type, material });
     entity.setPosition(position);
@@ -87,7 +89,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const creamMat = makeMaterial(new pc.Color(0.82, 0.70, 0.51));
   const catMat = makeMaterial(new pc.Color(0.34, 0.32, 0.29));
   const petParts: pc.Entity[] = [];
-  function petPart(name: string, type: string, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
+  function petPart(name: string, type: PrimitiveType, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
     const part = new pc.Entity(name);
     part.addComponent('render', { type, material });
     part.setLocalPosition(position);
@@ -96,8 +98,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     petParts.push(part);
     return part;
   }
-  petPart('Body', 'sphere', new pc.Vec3(0, 0.45, 0), new pc.Vec3(0.95, 0.68, 1.15), dogMat);
-  petPart('Head', 'sphere', new pc.Vec3(0, 0.85, -0.62), new pc.Vec3(0.72, 0.7, 0.68), creamMat);
+  const companionBody = petPart('Body', 'sphere', new pc.Vec3(0, 0.45, 0), new pc.Vec3(0.95, 0.68, 1.15), dogMat);
+  const companionHead = petPart('Head', 'sphere', new pc.Vec3(0, 0.85, -0.62), new pc.Vec3(0.72, 0.7, 0.68), creamMat);
   petPart('Left ear', 'cone', new pc.Vec3(-0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   petPart('Right ear', 'cone', new pc.Vec3(0.43, 1.28, -0.67), new pc.Vec3(0.25, 0.55, 0.25), dogMat);
   petPart('Tail', 'cone', new pc.Vec3(0, 0.65, 0.78), new pc.Vec3(0.2, 0.75, 0.2), dogMat);
@@ -110,7 +112,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const foxCoat = makeMaterial(new pc.Color(0.62, 0.25, 0.10));
   const foxCream = makeMaterial(new pc.Color(0.88, 0.72, 0.52));
   const foxDark = makeMaterial(new pc.Color(0.16, 0.12, 0.10));
-  function foxPart(name: string, type: string, pos: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
+  function foxPart(name: string, type: PrimitiveType, pos: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
     const part = new pc.Entity(name);
     part.addComponent('render', { type, material });
     part.setLocalPosition(pos);
@@ -212,8 +214,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     started = true;
     companion.enabled = true;
     if (companionChoice === 'cat') {
-      companion.findByName('Body')?.render && (companion.findByName('Body')!.render!.material = catMat);
-      companion.findByName('Head')?.render && (companion.findByName('Head')!.render!.material = catMat);
+      companionBody.render!.material = catMat;
+      companionHead.render!.material = catMat;
       companion.findByName('Left ear')?.setLocalScale(0.2, 0.72, 0.2);
       companion.findByName('Right ear')?.setLocalScale(0.2, 0.72, 0.2);
     }
@@ -294,9 +296,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
       player.translate(delta.mulScalar(speed * dt));
       const boundedPosition = player.getPosition();
-      boundedPosition.x = Math.max(-48, Math.min(48, boundedPosition.x));
-      boundedPosition.z = Math.max(-48, Math.min(48, boundedPosition.z));
-      player.setPosition(boundedPosition);
+      player.setPosition(new pc.Vec3(
+        Math.max(-48, Math.min(48, boundedPosition.x)),
+        boundedPosition.y,
+        Math.max(-48, Math.min(48, boundedPosition.z)),
+      ));
       player.setEulerAngles(0, Math.atan2(delta.x, delta.z) * 180 / Math.PI, 0);
     }
 
