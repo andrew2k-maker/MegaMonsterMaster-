@@ -66,6 +66,49 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     primitive('Tree crown', 'cone', new pc.Vec3(x, 3.0, z), new pc.Vec3(2.1, 3.3, 2.1), mats.leaves);
   }
 
+  // Gatherable field herbs create a lightweight exploration loop and persist locally.
+  type GatheringSave = { herbs: number; salves: number; collected: string[] };
+  const gathering: GatheringSave = { herbs: 0, salves: 0, collected: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem('mmm-gathering') ?? 'null') as Partial<GatheringSave> | null;
+    if (saved) {
+      gathering.herbs = Math.max(0, Math.floor(saved.herbs ?? 0));
+      gathering.salves = Math.max(0, Math.floor(saved.salves ?? 0));
+      gathering.collected = Array.isArray(saved.collected) ? saved.collected.filter((id): id is string => typeof id === 'string') : [];
+    }
+  } catch { /* gathering starts fresh if local storage is unavailable */ }
+  const herbNodes: { id: string; entity: pc.Entity; baseY: number }[] = [];
+  const herbMat = makeMaterial(new pc.Color(0.28, 0.62, 0.30), new pc.Color(0.04, 0.12, 0.03));
+  const herbBloom = makeMaterial(new pc.Color(0.82, 0.70, 0.36));
+  const herbSpots = [[-7, 7], [7, 3], [-12, -1], [6, -8], [-3, -17], [13, -22], [18, 8], [-20, 14]];
+  herbSpots.forEach(([x, z], index) => {
+    const node = new pc.Entity(`Field herb ${index + 1}`);
+    const stem = new pc.Entity('Herb stem');
+    stem.addComponent('render', { type: 'cylinder', material: herbMat });
+    stem.setLocalScale(0.16, 0.65, 0.16);
+    node.addChild(stem);
+    const bloom = new pc.Entity('Herb bloom');
+    bloom.addComponent('render', { type: 'sphere', material: herbBloom });
+    bloom.setLocalPosition(0, 0.48, 0);
+    bloom.setLocalScale(0.34, 0.28, 0.34);
+    node.addChild(bloom);
+    node.setPosition(x, 0, z);
+    app.root.addChild(node);
+    const id = `basin-herb-${index + 1}`;
+    const available = !gathering.collected.includes(id);
+    node.enabled = available;
+    herbNodes.push({ id, entity: node, baseY: 0 });
+  });
+  const inventoryLabel = document.querySelector<HTMLElement>('#inventory-status');
+  const renderGathering = () => {
+    if (inventoryLabel) inventoryLabel.textContent = `Vorrat: ${gathering.herbs} Kräuter · ${gathering.salves} Heilsalben`;
+  };
+  const saveGathering = () => {
+    try { localStorage.setItem('mmm-gathering', JSON.stringify(gathering)); } catch { /* session remains playable */ }
+    renderGathering();
+  };
+  renderGathering();
+
   const sun = new pc.Entity('Warm afternoon sun');
   sun.addComponent('light', {
     type: 'directional',
@@ -698,6 +741,24 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       // Keep the battle controls responsive while the encounter is active.
     } else if (nearDrone) {
       message && (message.textContent = 'Meridian-Trainingsdrohne · Drücke E, um den Begleiter trainieren zu lassen.');
+    }
+    const nearbyHerb = herbNodes.find((node) => node.entity.enabled && playerPos.distance(node.entity.getPosition()) < 2.4);
+    if (nearbyHerb && interactPressed) {
+      gathering.herbs += 1;
+      gathering.collected.push(nearbyHerb.id);
+      nearbyHerb.entity.enabled = false;
+      saveGathering();
+      if (message) message.textContent = 'Du sammelst ein Meridian-Kraut. Drei Kräuter lassen sich zu einer Heilsalbe verarbeiten.';
+    } else if (nearbyHerb) {
+      if (message) message.textContent = 'Wildkraut · Drücke E, um es einzusammeln.';
+    }
+    if (keyboard.wasPressed(pc.KEY_C)) {
+      if (gathering.herbs >= 3) {
+        gathering.herbs -= 3;
+        gathering.salves += 1;
+        saveGathering();
+        if (message) message.textContent = 'Handwerk: Drei Kräuter wurden zu einer Heilsalbe verarbeitet.';
+      } else if (message) message.textContent = 'Für eine Heilsalbe brauchst du drei Kräuter.';
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
     if (nearShard && storyProgress.openingQuest === 'find-signal' && !shardFound && interactPressed) {
