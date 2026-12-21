@@ -369,6 +369,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       if (profileHint) profileHint.textContent = 'Lokales Speichern ist nicht verfügbar; du kannst trotzdem starten.';
     }
     started = true;
+    document.querySelector<HTMLElement>('#game-root')?.classList.add('playing');
     companion.enabled = true;
     if (companionChoice === 'cat') {
       companionBody.render!.material = catMat;
