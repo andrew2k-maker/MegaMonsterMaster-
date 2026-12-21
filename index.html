@@ -27,6 +27,11 @@
         <button id="start-button" type="button" disabled>Mit Begleiter starten</button>
         <small id="boot-status">Initialisiere Spielwelt …</small>
       </section>
+      <section id="dialogue-panel" class="dialogue-panel hidden" aria-live="polite">
+        <strong id="dialogue-speaker">Mira Tal</strong>
+        <p id="dialogue-text"></p>
+        <button id="dialogue-next" type="button">Weiter</button>
+      </section>
       <section id="capture-panel" class="capture-panel hidden" aria-live="polite">
         <strong>Ein neues Tier gehört zu deiner Geschichte</strong>
         <p id="capture-hint">Der Fuchs hat Vertrauen gefasst. Wie soll er heißen?</p>
@@ -36,6 +41,7 @@
       <section id="hud" aria-live="polite">
         <strong>MegaMonsterMaster</strong>
         <span id="hud-message">Erkunde die Umgebung.</span>
+        <small id="quest-objective">Aufgabe: Sprich mit Mira Tal in Dämmerhain.</small>
         <small id="roster-count">Team: 0/3 zusätzliche Tiere · Refugium: 0</small>
         <small class="controls-hint">WASD: bewegen · Shift: laufen · Maus: Kamera · E: Vertrauen / Interaktion · L: Leine</small>
       </section>
