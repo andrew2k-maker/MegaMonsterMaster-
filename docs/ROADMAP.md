@@ -15,8 +15,8 @@
 - [x] Automated TypeScript check and production build in GitHub Actions
 - [ ] Replace primitive companion and fox placeholders with production-quality animal models
 - [ ] Add animation sets, sounds and more convincing animal behaviour
-- [ ] Add mentor NPC, opening dialogue and first structured quest
-- [ ] Add team/refuge management UI and swapping
+- [x] Mentor NPC Mira Tal, opening dialogue and persistent first quest
+- [x] Team/refuge management panel with swapping between active team and refuge
 - [ ] Add first turn-based battle
 - [ ] Add deployment target and public play link
 
