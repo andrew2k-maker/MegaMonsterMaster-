@@ -205,7 +205,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const petParts: pc.Entity[] = [];
   let touchInteract = false;
   let touchLeash = false;
-  const touchDirections = new Set<string>();
+  let touchAxisX = 0;
+  let touchAxisY = 0;
   function petPart(name: string, type: PrimitiveType, position: pc.Vec3, scale: pc.Vec3, material: pc.StandardMaterial) {
     const part = new pc.Entity(name);
     part.addComponent('render', { type, material });
@@ -582,16 +583,40 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const right = new pc.Vec3();
   const movement = new pc.Vec3();
   const frameDelta = new pc.Vec3();
-  const touchMoveButtons = document.querySelectorAll<HTMLButtonElement>('[data-touch-move]');
-  touchMoveButtons.forEach((button) => {
-    const direction = button.dataset.touchMove;
-    if (!direction) return;
-    button.addEventListener('pointerdown', (event) => { event.preventDefault(); touchDirections.add(direction); button.setPointerCapture(event.pointerId); });
-    const release = () => touchDirections.delete(direction);
-    button.addEventListener('pointerup', release);
-    button.addEventListener('pointercancel', release);
-    button.addEventListener('lostpointercapture', release);
+  const joystick = document.querySelector<HTMLElement>('#touch-joystick');
+  const joystickThumb = document.querySelector<HTMLElement>('#touch-joystick-thumb');
+  let joystickPointerId: number | null = null;
+  const resetJoystick = () => {
+    touchAxisX = 0;
+    touchAxisY = 0;
+    joystickPointerId = null;
+    if (joystickThumb) joystickThumb.style.transform = 'translate(-50%, -50%)';
+  };
+  joystick?.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    joystickPointerId = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    updateJoystick(event);
   });
+  const updateJoystick = (event: PointerEvent) => {
+    if (!joystick || joystickPointerId !== event.pointerId) return;
+    const rect = joystick.getBoundingClientRect();
+    const radius = Math.max(1, Math.min(rect.width, rect.height) * 0.36);
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const length = Math.hypot(dx, dy);
+    const scale = length > radius ? radius / length : 1;
+    const px = dx * scale;
+    const py = dy * scale;
+    touchAxisX = px / radius;
+    touchAxisY = py / radius;
+    if (Math.hypot(touchAxisX, touchAxisY) < 0.12) { touchAxisX = 0; touchAxisY = 0; }
+    if (joystickThumb) joystickThumb.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
+  };
+  joystick?.addEventListener('pointermove', updateJoystick);
+  joystick?.addEventListener('pointerup', resetJoystick);
+  joystick?.addEventListener('pointercancel', resetJoystick);
+  joystick?.addEventListener('lostpointercapture', resetJoystick);
   document.querySelector<HTMLButtonElement>('#touch-interact')?.addEventListener('click', () => { touchInteract = true; });
   const touchLeashButton = document.querySelector<HTMLButtonElement>('#touch-leash');
   touchLeashButton?.addEventListener('pointerdown', (event) => { event.preventDefault(); touchLeash = true; touchLeashButton.setPointerCapture(event.pointerId); });
@@ -683,8 +708,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       }
       return;
     }
-    const x = (keyboard.isPressed(pc.KEY_D) || touchDirections.has('right') ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) || touchDirections.has('left') ? 1 : 0);
-    const z = (keyboard.isPressed(pc.KEY_S) || touchDirections.has('down') ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) || touchDirections.has('up') ? 1 : 0);
+    const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0) + touchAxisX;
+    const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0) + touchAxisY;
     movement.set(x, 0, z);
     const companionMoving = movement.lengthSq() > 0.02;
     if (companionMoving) {
