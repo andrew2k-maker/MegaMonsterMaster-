@@ -31,6 +31,7 @@ Der Spieler lebt in **Dämmerhain**, einer Grenzsiedlung am Rand des Grünen Bec
 Es gibt keine Fangbälle. Tiere werden mit einer Leine eingefangen bzw. zur Begleitung bewegt. Das ist ein aktiver Spielablauf und kein bloßer Knopfdruck: Verhalten, Scheu, Aggression, Vertrauen, Abstand und die jeweilige Umgebung beeinflussen den Erfolg. Je nach Tierart können unterschiedliche Vorgehensweisen nötig sein. Die Leine soll respektvoll und glaubwürdig eingesetzt werden; seltene oder scheue Tiere erfordern Geduld, Beobachtung und Vorbereitung.
 
 ### Aktives Team und Tierrefugium
+Die technische Teamlogik wird als getrennte Spiellogik geführt: maximal drei zusätzliche Tiere im aktiven Team, unbegrenzt viele Tiere im freigeschalteten Refugium. Ein erfolgreich gezähmtes Tier wird automatisch ins aktive Team aufgenommen, sofern ein Platz frei ist; andernfalls kommt es ins Refugium. Das dauerhafte Hund-/Katzen-Tier ist ein eigener Begleiter-Slot und wird nicht in diese drei Plätze eingerechnet.
 - Das aktive Team umfasst höchstens **drei zusätzliche Tiere plus den dauerhaften Hauptbegleiter**.
 - Der Hauptbegleiter zählt nicht gegen die drei Plätze für weitere Tiere und kann nicht abgelegt werden.
 - Weitere gesammelte Tiere werden in einem später freischaltbaren **Tierrefugium** untergebracht.
