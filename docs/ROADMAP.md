@@ -46,3 +46,12 @@
 - [ ] Save migration, settings and controller support
 - [ ] Performance budgets, LODs, asset streaming
 - [ ] Automated deployment and release pipeline
+
+
+## Qualitätsrunde – Bewegungsgefühl und Weltgestaltung
+- [x] Spielfigur mit sichtbarer Geh-/Laufbewegung (Arme und Beine animiert)
+- [x] Waldkulisse mit variierenden Baumkronen und zusätzlicher Steindekoration
+- [x] Begleiter-Folgebewegung mit Aufholverhalten bei großem Abstand
+- [ ] Vollwertige, riggbare Charakter- und Tiermodelle statt Primitive
+- [ ] Zustandsbasierte Hund-KI: folgen, warten, erkunden, auf Ruf reagieren
+- [ ] Animationsübergänge, Kollisionen und Umgebungsgeräusche
