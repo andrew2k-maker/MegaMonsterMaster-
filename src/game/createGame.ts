@@ -1,7 +1,7 @@
 import * as pc from 'playcanvas';
 import { createEmptyRoster, moveFromRefuge, moveToRefuge, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 import { advanceOpeningQuest, createInitialStoryProgress, openingQuestLabel, type StoryProgress } from './systems/storyProgress';
-import { createTrainingBattle, performEnemyTurn, performPlayerAction, type BattleAction, type BattleState } from './systems/battleSystem';
+import { advanceBattleTime, createTrainingBattle, performPlayerAction, type BattleAction, type BattleState } from './systems/battleSystem';
 
 type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
 
@@ -193,6 +193,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const battlePlayerName = document.querySelector<HTMLElement>('#battle-player-name');
   const battleEnemyName = document.querySelector<HTMLElement>('#battle-enemy-name');
   const battlePlayerHp = document.querySelector<HTMLElement>('#battle-player-hp');
+  const battlePlayerAtb = document.querySelector<HTMLElement>('#battle-player-atb');
+  const battleEnemyAtb = document.querySelector<HTMLElement>('#battle-enemy-atb');
+  const battlePlayerAtbFill = document.querySelector<HTMLElement>('#battle-player-atb-fill');
+  const battleEnemyAtbFill = document.querySelector<HTMLElement>('#battle-enemy-atb-fill');
   const battleEnemyHp = document.querySelector<HTMLElement>('#battle-enemy-hp');
   const battleActions = document.querySelectorAll<HTMLButtonElement>('[data-battle-action]');
   const battleClose = document.querySelector<HTMLButtonElement>('#battle-close');
@@ -268,8 +272,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (battleEnemyName) battleEnemyName.textContent = battleState.enemy.name;
     if (battlePlayerHp) battlePlayerHp.textContent = `${battleState.player.hp}/${battleState.player.maxHp} HP`;
     if (battleEnemyHp) battleEnemyHp.textContent = `${battleState.enemy.hp}/${battleState.enemy.maxHp} HP`;
+    if (battlePlayerAtb) battlePlayerAtb.textContent = `ATB ${Math.floor(battleState.player.atb)}%`;
+    if (battleEnemyAtb) battleEnemyAtb.textContent = `ATB ${Math.floor(battleState.enemy.atb)}%`;
+    if (battlePlayerAtbFill) battlePlayerAtbFill.style.width = `${battleState.player.atb}%`;
+    if (battleEnemyAtbFill) battleEnemyAtbFill.style.width = `${battleState.enemy.atb}%`;
     battleActions.forEach((button) => {
-      button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed));
+      button.disabled = battleState?.turn !== 'player' || (button.dataset.battleAction === 'bond' && Boolean(battleState?.bondUsed)) || (button.dataset.battleAction === 'pulse' && !battleState?.pulseReady);
     });
     if (battleState.turn === 'won') {
       trainingComplete = true;
@@ -280,18 +288,12 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     }
     if (battleState.turn === 'lost') battleActions.forEach((button) => { button.disabled = true; });
   };
-  const finishEnemyTurn = () => {
-    if (!battleState || battleState.turn !== 'enemy') return;
-    battleState = performEnemyTurn(battleState);
-    renderBattle();
-  };
   battleActions.forEach((button) => {
     button.addEventListener('click', () => {
       const action = button.dataset.battleAction as BattleAction | undefined;
       if (!battleState || !action || battleState.turn !== 'player') return;
       battleState = performPlayerAction(battleState, action);
       renderBattle();
-      if (battleState.turn === 'enemy') finishEnemyTurn();
     });
   });
   battleClose?.addEventListener('click', () => {
@@ -437,7 +439,13 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       dialogueOpen = false;
       if (battleState) battlePanel?.classList.add('hidden');
     }
-    if (!battlePanel?.classList.contains('hidden')) return;
+    if (!battlePanel?.classList.contains('hidden')) {
+      if (battleState && (battleState.turn === 'charging' || battleState.turn === 'enemy')) {
+        battleState = advanceBattleTime(battleState, Math.min(dt, 0.1));
+        renderBattle();
+      }
+      return;
+    }
     const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
     const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
     movement.set(x, 0, z);
