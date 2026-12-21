@@ -137,6 +137,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   } catch {
     roster = createEmptyRoster();
   }
+  foxTamed = [...roster.active, ...roster.refuge].some((animal) => animal.id === 'wild-fox-green-basin');
+  if (foxTamed) wildFox.enabled = false;
 
   let started = false;
   let shardFound = false;
