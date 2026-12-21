@@ -215,5 +215,5 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   });
 
   window.addEventListener('resize', () => app.resizeCanvas());
-  return { start: () => { started = true; } };
+  return { start: () => { if (companionChoice) started = true; } };
 }
