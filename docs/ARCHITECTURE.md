@@ -1,33 +1,35 @@
 # Technische Architektur
 
 ## Stack
-- PlayCanvas Engine (MIT)
-- TypeScript (strict)
-- Vite
-- Blender für eigene Modelle
-- glTF/GLB für Laufzeit-Assets
-- IndexedDB für lokale Spielstände (später)
-- GitHub Actions für Checks und Deployment
+PlayCanvas Engine 2.x, TypeScript strict, Vite, Blender und GLB/glTF. GitHub ist die Quelle der Wahrheit.
 
-## Zielstruktur
-- `src/engine`: Engine-Bootstrap, Renderer, Kamera, Input, Asset-Lader
-- `src/game`: Spielzustand und Orchestrierung
-- `src/world`: Biome, Zonen, Streaming, Interaktionspunkte
-- `src/player`: Bewegung, Fähigkeiten, Status
-- `src/creatures`: Kreaturen-Daten, KI, Bindung, Begleiter
-- `src/combat`: Begegnungen, Fähigkeiten, Treffer und Status-Effekte
-- `src/inventory`: Items, Ressourcen, Ausrüstung
-- `src/building`: Baupläne, Platzierung, Basiszustand
-- `src/quests`: Questdefinitionen und Fortschritt
-- `src/ui`: HUD, Menüs und Dialoge
-- `src/persistence`: Savegames und Migrationen
-- `public/assets`: optimierte Laufzeit-Assets
+## Zielmodule
+- engine/: Engine-Bootstrap, Renderer, Kamera, Input, Asset-Lader
+- world/: Regionen, Streaming, Interaktionen, Tageszeit/Wetter
+- player/: Bewegung, Interaktion, Inventar
+- creatures/: Definitionen, KI, Bindung, Team, Wachstum
+- combat/: Encounter, Turn Manager, Fähigkeiten, Status
+- quests/: Questzustände, Dialoge, Trigger
+- crafting/: Ressourcen, Rezepte, Bauplatzierung
+- save/: versionierte Savegames
+- ui/: HUD, Menüs, Dialoge, Team- und Inventaransichten
+- data/: deklarative Inhaltsdefinitionen ohne Engine-Abhängigkeit
 
-## Renderer-Strategie
-WebGL 2 ist der kompatible Basispfad. WebGPU-Funktionen dürfen nur progressiv und mit Fallback verwendet werden. Die Engine darf nicht direkt in Domänenmodelle durchsickern.
+## Regeln
+- Gameplay-Regeln möglichst unabhängig von PlayCanvas halten.
+- Kreaturen, Items, Fähigkeiten, Dialoge und Quests datengetrieben definieren.
+- Assets asynchron laden; große Regionen in Zellen/Chunks aufteilen.
+- Vegetation und wiederholte Objekte instanzieren.
+- Savegames versionieren und Migrationen vorsehen.
+- Früh auf schwächeren Mobilgeräten profilieren.
+- WebGL 2 als Kompatibilitätsbasis; WebGPU nur progressiv mit Fallback.
 
-## Datengetriebene Inhalte
-Kreaturen, Gegenstände, Rezepte, Quests und Biome sollen deklarativ definiert und zur Laufzeit validiert werden. Neue Inhalte sollen möglichst ohne neue Spielsysteme hinzufügbar sein.
-
-## Performance
-Zonen-/Chunk-Streaming, LODs, Instancing, komprimierte Texturen, Asset-Budgets und Profiling von Anfang an berücksichtigen.
+## Vertical Slice
+1. Player Controller + Kamera + Testregion.
+2. Interaktion + Dialog + Questzustand.
+3. Erste Kreatur mit Follow-AI und Bindungsquest.
+4. Encounter und rundenbasierter Kampf.
+5. Inventar, Sammeln, Crafting.
+6. Save/Load.
+7. Bauen und Ausbau des Heimatlagers.
+8. Story-Dungeon und Boss.
