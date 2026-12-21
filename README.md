@@ -10,7 +10,7 @@ Ein eigenständiges 3D-Monster-RPG für den Browser: klassisches Abenteuergefüh
 - Eröffnungswahl des dauerhaften Hauptbegleiters: Hund oder Katze
 - Erste 3D-Begleiterdarstellung, die dem Spieler folgt
 - Spieler- und Begleiternamen mit lokaler Profilspeicherung
-- Erste Wildtier-Begegnung mit einem Fuchs: Vertrauen über E aufbauen, Leine mit L einsetzen, anschließend benennen
+- Erste Wildtier-Begegnung mit einem Fuchs: Vertrauen über E aufbauen, Leine mit L ruhig halten (kurze Haltephase), anschließend benennen
 - Meridian-Signalfragment mit E untersuchen und Fund lokal speichern
 - Bewegungsgrenzen für das Testgebiet und kompaktere mobile HUD-Darstellung
 - Mira-Tal-NPC mit mehrstufigem Eröffnungsdialog und gespeicherter Quest
