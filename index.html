@@ -61,11 +61,9 @@
         <button id="animal-name-button" type="button">Namen bestätigen</button>
       </section>
       <section id="touch-controls" aria-label="Touch-Steuerung">
-        <div class="touch-dpad" aria-label="Bewegung">
-          <button type="button" data-touch-move="up" aria-label="Vorwärts">▲</button>
-          <button type="button" data-touch-move="left" aria-label="Links">◀</button>
-          <button type="button" data-touch-move="down" aria-label="Rückwärts">▼</button>
-          <button type="button" data-touch-move="right" aria-label="Rechts">▶</button>
+        <div id="touch-joystick" class="touch-joystick" role="application" aria-label="Virtueller Analogstick zur Bewegung">
+          <span class="joystick-ring" aria-hidden="true"></span>
+          <span id="touch-joystick-thumb" class="joystick-thumb" aria-hidden="true"></span>
         </div>
         <div class="touch-actions">
           <button id="touch-interact" type="button">Aktion</button>
