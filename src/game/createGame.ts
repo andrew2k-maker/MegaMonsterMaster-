@@ -85,17 +85,18 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   });
   app.root.addChild(camera);
 
-  type Checkpoint = { x: number; z: number; yaw: number; distance: number };
+  type Checkpoint = { x: number; z: number; yaw: number; pitch: number; distance: number };
   let savedCheckpoint: Checkpoint | null = null;
   try {
     const rawCheckpoint = localStorage.getItem('mmm-checkpoint');
     if (rawCheckpoint) {
       const parsed = JSON.parse(rawCheckpoint) as Partial<Checkpoint>;
-      if ([parsed.x, parsed.z, parsed.yaw, parsed.distance].every((value) => typeof value === 'number' && Number.isFinite(value))) {
+      if ([parsed.x, parsed.z, parsed.yaw, parsed.distance].every((value) => typeof value === 'number' && Number.isFinite(value)) && (parsed.pitch === undefined || (typeof parsed.pitch === 'number' && Number.isFinite(parsed.pitch)))) {
         savedCheckpoint = {
           x: Math.max(-48, Math.min(48, parsed.x as number)),
           z: Math.max(-48, Math.min(48, parsed.z as number)),
           yaw: parsed.yaw as number,
+          pitch: Math.max(12, Math.min(42, typeof parsed.pitch === 'number' ? parsed.pitch : 28)),
           distance: Math.max(5, Math.min(14, parsed.distance as number)),
         };
       }
@@ -192,13 +193,14 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   if (shardFound) crystal.enabled = false;
   let elapsed = 0;
   let yaw = savedCheckpoint?.yaw ?? 0;
+  let pitch = savedCheckpoint?.pitch ?? 28;
   let distance = savedCheckpoint?.distance ?? 8.5;
   let checkpointElapsed = 0;
   const saveCheckpoint = () => {
     if (!started) return;
     const position = player.getPosition();
     try {
-      localStorage.setItem('mmm-checkpoint', JSON.stringify({ x: position.x, z: position.z, yaw, distance } satisfies Checkpoint));
+      localStorage.setItem('mmm-checkpoint', JSON.stringify({ x: position.x, z: position.z, yaw, pitch, distance } satisfies Checkpoint));
     } catch { /* checkpoint storage is optional; the current session remains playable */ }
   };
   window.addEventListener('pagehide', saveCheckpoint);
@@ -463,6 +465,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   canvas.addEventListener('pointermove', (event) => {
     if (!dragging || !started) return;
     yaw -= (event.clientX - lastX) * 0.28;
+    pitch = Math.max(12, Math.min(42, pitch + (event.clientY - lastY) * 0.18));
     lastX = event.clientX;
     lastY = event.clientY;
   });
@@ -574,9 +577,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     companionHead.setLocalPosition(0, 0.85 + Math.sin(elapsed * 5) * 0.035, -0.62);
     const radians = yaw * Math.PI / 180;
     camera.setPosition(
-      playerPos.x + Math.sin(radians) * distance,
-      playerPos.y + 4.0,
-      playerPos.z + Math.cos(radians) * distance
+      playerPos.x + Math.sin(radians) * Math.cos(pitch * Math.PI / 180) * distance,
+      playerPos.y + Math.sin(pitch * Math.PI / 180) * distance,
+      playerPos.z + Math.cos(radians) * Math.cos(pitch * Math.PI / 180) * distance
     );
     camera.lookAt(playerPos.x, playerPos.y + 0.8, playerPos.z);
 
