@@ -85,7 +85,25 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   });
   app.root.addChild(camera);
 
-  const player = primitive('Player', 'capsule', new pc.Vec3(0, 1, 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
+  type Checkpoint = { x: number; z: number; yaw: number; distance: number };
+  let savedCheckpoint: Checkpoint | null = null;
+  try {
+    const rawCheckpoint = localStorage.getItem('mmm-checkpoint');
+    if (rawCheckpoint) {
+      const parsed = JSON.parse(rawCheckpoint) as Partial<Checkpoint>;
+      if ([parsed.x, parsed.z, parsed.yaw, parsed.distance].every((value) => typeof value === 'number' && Number.isFinite(value))) {
+        savedCheckpoint = {
+          x: Math.max(-48, Math.min(48, parsed.x as number)),
+          z: Math.max(-48, Math.min(48, parsed.z as number)),
+          yaw: parsed.yaw as number,
+          distance: Math.max(5, Math.min(14, parsed.distance as number)),
+        };
+      }
+    }
+  } catch {
+    savedCheckpoint = null;
+  }
+  const player = primitive('Player', 'capsule', new pc.Vec3(savedCheckpoint?.x ?? 0, 1, savedCheckpoint?.z ?? 17), new pc.Vec3(0.85, 1.65, 0.85), mats.player);
   const crystal = primitive('Meridian signal shard', 'cylinder', new pc.Vec3(3, 1.1, -13), new pc.Vec3(0.55, 1.7, 0.55), mats.crystal);
   const droneMat = makeMaterial(new pc.Color(0.28, 0.48, 0.52), new pc.Color(0.04, 0.18, 0.2));
   const trainingDrone = primitive('Meridian training drone', 'box', new pc.Vec3(8, 1, -19), new pc.Vec3(1.3, 1.6, 1.0), droneMat);
@@ -173,8 +191,17 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   }
   if (shardFound) crystal.enabled = false;
   let elapsed = 0;
-  let yaw = 0;
-  let distance = 8.5;
+  let yaw = savedCheckpoint?.yaw ?? 0;
+  let distance = savedCheckpoint?.distance ?? 8.5;
+  let checkpointElapsed = 0;
+  const saveCheckpoint = () => {
+    if (!started) return;
+    const position = player.getPosition();
+    try {
+      localStorage.setItem('mmm-checkpoint', JSON.stringify({ x: position.x, z: position.z, yaw, distance } satisfies Checkpoint));
+    } catch { /* checkpoint storage is optional; the current session remains playable */ }
+  };
+  window.addEventListener('pagehide', saveCheckpoint);
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -467,6 +494,13 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   document.querySelector<HTMLButtonElement>('#touch-team')?.addEventListener('click', () => { teamPanel?.classList.toggle('hidden'); renderTeamPanel(); });
   app.on('update', (dt: number) => {
     elapsed += dt;
+    if (started) {
+      checkpointElapsed += dt;
+      if (checkpointElapsed >= 3) {
+        checkpointElapsed = 0;
+        saveCheckpoint();
+      }
+    }
     crystal.rotate(0, dt * 38, 0);
     crystal.setPosition(3, 1.1 + Math.sin(elapsed * 1.8) * 0.15, -13);
     if (!foxTamed) wildFox.setPosition(-4, 0, -6 + Math.sin(elapsed * 0.7) * 0.35);
@@ -622,5 +656,5 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   });
 
   window.addEventListener('resize', () => app.resizeCanvas());
-  return { start: () => { if (companionChoice) started = true; } };
+  return { start: () => { if (companionChoice) { started = true; saveCheckpoint(); } } };
 }
