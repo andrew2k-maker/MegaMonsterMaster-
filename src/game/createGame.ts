@@ -507,6 +507,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   touchLeashButton?.addEventListener('pointercancel', releaseTouchLeash);
   touchLeashButton?.addEventListener('lostpointercapture', releaseTouchLeash);
   document.querySelector<HTMLButtonElement>('#touch-team')?.addEventListener('click', () => { teamPanel?.classList.toggle('hidden'); renderTeamPanel(); });
+  let foxWanderTimer = 0;
+  let foxWanderTarget = new pc.Vec3(-4, 0, -6);
+  const foxMoveTarget = new pc.Vec3();
   app.on('update', (dt: number) => {
     elapsed += dt;
     if (started) {
@@ -518,8 +521,39 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     }
     crystal.rotate(0, dt * 38, 0);
     crystal.setPosition(3, 1.1 + Math.sin(elapsed * 1.8) * 0.15, -13);
-    if (!foxTamed) wildFox.setPosition(-4, 0, -6 + Math.sin(elapsed * 0.7) * 0.35);
-    else wildFox.enabled = false;
+    if (!foxTamed) {
+      const foxPosition = wildFox.getPosition();
+      const playerPosition = player.getPosition();
+      const playerDistance = foxPosition.distance(playerPosition);
+      foxWanderTimer -= dt;
+      if (foxWanderTimer <= 0) {
+        foxWanderTimer = 3.2 + (Math.sin(elapsed * 0.37) + 1) * 1.8;
+        if (started && playerDistance < 7 && playerDistance > 3.8) {
+          const awayX = foxPosition.x - playerPosition.x;
+          const awayZ = foxPosition.z - playerPosition.z;
+          const length = Math.max(0.01, Math.hypot(awayX, awayZ));
+          foxWanderTarget.set(
+            Math.max(-12, Math.min(12, foxPosition.x + awayX / length * 5)),
+            0,
+            Math.max(-14, Math.min(5, foxPosition.z + awayZ / length * 5)),
+          );
+        } else {
+          const phase = elapsed * 0.41;
+          foxWanderTarget.set(-4 + Math.sin(phase) * 4.2, 0, -6 + Math.cos(phase * 0.83) * 4.5);
+        }
+      }
+      const dx = foxWanderTarget.x - foxPosition.x;
+      const dz = foxWanderTarget.z - foxPosition.z;
+      const remaining = Math.hypot(dx, dz);
+      if (remaining > 0.12 && playerDistance > 3.8) {
+        const step = Math.min(remaining, dt * (playerDistance < 7 ? 2.8 : 1.05));
+        foxMoveTarget.set(foxPosition.x + dx / remaining * step, 0, foxPosition.z + dz / remaining * step);
+        wildFox.setPosition(foxMoveTarget);
+        wildFox.lookAt(foxWanderTarget.x, 0, foxWanderTarget.z);
+      } else if (started && playerDistance <= 3.8) {
+        wildFox.lookAt(playerPosition.x, 0, playerPosition.z);
+      }
+    } else wildFox.enabled = false;
     if (!started) {
       camera.setPosition(0, 8, 25);
       camera.lookAt(0, 1, 0);
