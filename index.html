@@ -59,6 +59,19 @@
         <input id="animal-name" class="name-input" type="text" maxlength="20" minlength="2" placeholder="Name des Fuchses" aria-label="Name des gezähmten Fuchses" />
         <button id="animal-name-button" type="button">Namen bestätigen</button>
       </section>
+      <section id="touch-controls" aria-label="Touch-Steuerung">
+        <div class="touch-dpad" aria-label="Bewegung">
+          <button type="button" data-touch-move="up" aria-label="Vorwärts">▲</button>
+          <button type="button" data-touch-move="left" aria-label="Links">◀</button>
+          <button type="button" data-touch-move="down" aria-label="Rückwärts">▼</button>
+          <button type="button" data-touch-move="right" aria-label="Rechts">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button id="touch-interact" type="button">Aktion</button>
+          <button id="touch-leash" type="button">Leine</button>
+          <button id="touch-team" type="button">Tiere</button>
+        </div>
+      </section>
       <section id="hud" aria-live="polite">
         <strong>MegaMonsterMaster</strong>
         <span id="hud-message">Erkunde die Umgebung.</span>
