@@ -40,3 +40,10 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
   #hud span { font-size: .74rem; }
   .capture-panel { bottom: 12px; }
 }
+
+.dialogue-panel { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); display: grid; gap: 10px; padding: 18px 20px; border: 1px solid #e9bd5c88; border-radius: 16px; background: #12241ff2; box-shadow: 0 12px 40px #0007; }
+.dialogue-panel.hidden { display: none; }
+.dialogue-panel strong { color: #e9bd5c; }
+.dialogue-panel p { margin: 0; color: #f4f1df; line-height: 1.55; }
+.dialogue-panel button { justify-self: end; border: 0; border-radius: 999px; padding: 9px 18px; background: #e9bd5c; color: #233126; font-weight: 800; cursor: pointer; }
+#quest-objective { color: #f0d99d; font-size: .75rem; max-width: 290px; }
