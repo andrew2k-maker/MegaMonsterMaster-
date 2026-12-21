@@ -160,7 +160,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   } catch {
     storyProgress = createInitialStoryProgress();
   }
-  let shardFound = storyProgress.signalShardFound || localStorage.getItem('mmm-shard-found') === 'true';
+  let legacyShardFound = false;
+  try { legacyShardFound = localStorage.getItem('mmm-shard-found') === 'true'; } catch { legacyShardFound = false; }
+  let shardFound = storyProgress.signalShardFound || legacyShardFound;
   if (shardFound && storyProgress.openingQuest !== 'complete') {
     storyProgress = { openingQuest: 'complete', mentorDialogueSeen: true, signalShardFound: true };
     try { localStorage.setItem('mmm-story', JSON.stringify(storyProgress)); } catch { /* migration is best effort */ }
@@ -196,6 +198,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const battleClose = document.querySelector<HTMLButtonElement>('#battle-close');
   let battleState: BattleState | null = null;
   let trainingComplete = false;
+  try { trainingComplete = localStorage.getItem('mmm-training-complete') === 'true'; } catch { trainingComplete = false; }
+  if (trainingComplete) trainingDrone.enabled = false;
   const captureHint = document.querySelector<HTMLElement>('#capture-hint');
   const questObjective = document.querySelector<HTMLElement>('#quest-objective');
   const dialoguePanel = document.querySelector<HTMLElement>('#dialogue-panel');
@@ -270,7 +274,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (battleState.turn === 'won') {
       trainingComplete = true;
       trainingDrone.enabled = false;
-      if (battleMessage) battleMessage.textContent += ' Mira wird sich über deinen Erfolg freuen.';
+      try { localStorage.setItem('mmm-training-complete', 'true'); } catch { /* victory remains valid this session */ }
+      if (battleMessage) battleMessage.textContent = 'Sieg! Die Trainingsdrohne schaltet ab. Mira wird sich über deinen Erfolg freuen.';
       battleActions.forEach((button) => { button.disabled = true; });
     }
     if (battleState.turn === 'lost') battleActions.forEach((button) => { button.disabled = true; });
@@ -291,7 +296,6 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   });
   battleClose?.addEventListener('click', () => {
     battlePanel?.classList.add('hidden');
-    battleState = null;
   });
   type SavedProfile = { playerName: string; companionName: string; companionChoice: 'dog' | 'cat' };
   let savedProfile: SavedProfile | null = null;
@@ -505,16 +509,20 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       message && (message.textContent = 'Der Fuchs vertraut dir. Halte L, um die Leine ruhig anzulegen.');
     }
     const nearDrone = playerPos.distance(trainingDrone.getPosition()) < 3.5;
-    if (nearDrone && shardFound && !trainingComplete && !battleState && keyboard.wasPressed(pc.KEY_E)) {
-      const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
-      battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
+    if (nearDrone && shardFound && !trainingComplete && keyboard.wasPressed(pc.KEY_E)) {
+      if (!battleState || battleState.turn === 'lost') {
+        const playerName = companionNameInput?.value.trim() || (companionChoice === 'cat' ? 'Deine Katze' : 'Dein Hund');
+        battleState = createTrainingBattle(playerName, companionChoice ?? 'dog');
+      }
       battlePanel?.classList.remove('hidden');
       renderBattle();
     } else if (nearDrone && !shardFound) {
       message && (message.textContent = 'Die Meridian-Drohne ist noch inaktiv. Sichere zuerst das Signalfragment.');
     } else if (nearDrone && trainingComplete) {
       message && (message.textContent = 'Die Trainingsdrohne ist deaktiviert. Das Training ist abgeschlossen.');
-    } else if (nearDrone && !battleState) {
+    } else if (nearDrone && !battlePanel?.classList.contains('hidden')) {
+      // Keep the battle controls responsive while the encounter is active.
+    } else if (nearDrone) {
       message && (message.textContent = 'Meridian-Trainingsdrohne · Drücke E, um den Begleiter trainieren zu lassen.');
     }
     const nearShard = playerPos.distance(crystal.getPosition()) < 2.8;
