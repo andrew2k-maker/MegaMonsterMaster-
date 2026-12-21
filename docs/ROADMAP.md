@@ -21,6 +21,7 @@
 - [x] Automatically save and restore local player position and camera checkpoint
 - [x] Add vertical camera orbit with clamped pitch and checkpoint persistence
 - [x] Add first player-aware wild fox behaviour: roaming, facing movement direction and cautious retreat
+- [x] Add subtle fox head and tail animations that change with nearby player distance
 - [ ] Add animation sets, sounds and more convincing animal behaviour
 - [x] Mentor NPC Mira Tal, opening dialogue and persistent first quest
 - [x] Team/refuge management panel with swapping between active team and refuge
