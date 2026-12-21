@@ -15,6 +15,7 @@ Ein eigenständiges 3D-Monster-RPG für den Browser: klassisches Abenteuergefüh
 - Bewegungsgrenzen für das Testgebiet und kompaktere mobile HUD-Darstellung
 - Mira-Tal-NPC mit mehrstufigem Eröffnungsdialog und gespeicherter Quest
 - Tiermenü mit T öffnen, Tiere zwischen aktivem Team und Refugium verschieben
+- Erstes rundenbasiertes Begleitertraining gegen eine Meridian-Drohne: Pfotenstoß, Deckung, Bindung stärken, Gegnerzug und gespeicherter Sieg
 - Erste Interaktion mit E
 
 ## Lokal starten
@@ -32,6 +33,9 @@ Der Spieler lebt in Dämmerhain, einer Grenzsiedlung am Rand des Grünen Beckens
 
 ## Begleiter- und Kreaturenstil
 Zu Beginn wählt der Spieler einen Hund oder eine Katze als dauerhaften, nicht sammelbaren Hauptbegleiter. Weitere Kreaturen orientieren sich überwiegend an echten Tierarten und bleiben in Körperbau und Verhalten klar tierisch erkennbar. Fantastische Elemente werden sparsam und nachvollziehbar eingesetzt.
+
+## Begleitertraining
+Nach dem Bergen des Meridian-Fragments kannst du bei der Trainingsdrohne im Grünen Becken mit E ein rundenbasiertes Training starten. Pfotenstoß verursacht Schaden, Deckung reduziert den nächsten Treffer und Bindung stärken regeneriert einmalig 10 HP. Ein Sieg wird lokal gespeichert; nach einer Niederlage kannst du das Training erneut versuchen.
 
 ## Eröffnungsquest und Tiermenü
 Sprich mit Mira Tal (E), um den ersten Auftrag zu erhalten. Danach untersuchst du das Meridian-Fragment. Der Questfortschritt wird lokal gespeichert. Das Tiermenü öffnest du mit T; mit Esc schließt du es. Dort kannst du zusätzliche Tiere zwischen Team und Refugium tauschen.
