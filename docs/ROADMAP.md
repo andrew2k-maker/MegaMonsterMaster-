@@ -1,14 +1,24 @@
 # Roadmap
 
-## Phase 1 – Vertical Slice
+## Phase 1 – First playable prototype
 - [x] PlayCanvas/Vite/TypeScript foundation
 - [x] Third-person movement and camera prototype
-- [x] First exploration zone and first interaction
-- [ ] Collision and world boundaries
-- [ ] Interaction prompt and dialogue framework
-- [ ] Starter creature selection and follow AI
-- [ ] First wild encounter and turn-based battle
-- [ ] Quest state and local save system
+- [x] First exploration zone (Grünes Becken)
+- [x] Start screen with player name and permanent dog/cat companion choice
+- [x] Permanent companion follows the player in the 3D scene
+- [x] First wild animal encounter (fox) with trust-building and leash action
+- [x] Naming a wild animal only after successful taming
+- [x] Active team limit of three additional animals plus permanent companion
+- [x] Basic refuge overflow logic and persistent animal roster data
+- [x] Meridian signal shard interaction with local progress persistence
+- [x] Player movement boundaries
+- [x] Automated TypeScript check and production build in GitHub Actions
+- [ ] Replace primitive companion and fox placeholders with production-quality animal models
+- [ ] Add animation sets, sounds and more convincing animal behaviour
+- [ ] Add mentor NPC, opening dialogue and first structured quest
+- [ ] Add team/refuge management UI and swapping
+- [ ] Add first turn-based battle
+- [ ] Add deployment target and public play link
 
 ## Phase 2 – Adventure systems
 - [ ] Dämmerhain hub with NPC schedules and shops
@@ -27,4 +37,4 @@
 - [ ] Audio, music and accessibility
 - [ ] Save migration, settings and controller support
 - [ ] Performance budgets, LODs, asset streaming
-- [ ] Automated build and deployment
+- [ ] Automated deployment and release pipeline
