@@ -711,7 +711,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0) + touchAxisX;
     const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0) + touchAxisY;
     movement.set(x, 0, z);
-    const companionMoving = movement.lengthSq() > 0.02;
+    const movementStrength = Math.min(1, movement.length());
+    const companionMoving = movementStrength > 0.08;
     if (companionMoving) {
       movement.normalize();
       const radians = yaw * Math.PI / 180;
@@ -722,7 +723,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
         0,
         -forward.z * movement.z + right.z * movement.x,
       );
-      const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
+      const speed = (keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5) * movementStrength;
       frameDelta.mulScalar(speed * dt);
       player.translate(frameDelta);
       const boundedPosition = player.getPosition();
