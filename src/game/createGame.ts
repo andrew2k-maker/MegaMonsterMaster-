@@ -117,6 +117,18 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const message = document.querySelector<HTMLElement>('#hud-message');
   const startButton = document.querySelector<HTMLButtonElement>('#start-button');
   const bootScreen = document.querySelector<HTMLElement>('#boot-screen');
+  const playerNameInput = document.querySelector<HTMLInputElement>('#player-name');
+  const companionNameInput = document.querySelector<HTMLInputElement>('#companion-name');
+  const profileHint = document.querySelector<HTMLElement>('#profile-hint');
+  type SavedProfile = { playerName: string; companionName: string; companionChoice: 'dog' | 'cat' };
+  let savedProfile: SavedProfile | null = null;
+  try {
+    savedProfile = JSON.parse(localStorage.getItem('mmm-profile') ?? 'null') as SavedProfile | null;
+  } catch {
+    savedProfile = null;
+  }
+  if (playerNameInput && savedProfile?.playerName) playerNameInput.value = savedProfile.playerName;
+  if (companionNameInput && savedProfile?.companionName) companionNameInput.value = savedProfile.companionName;
   const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-companion]');
   choiceButtons.forEach((button) => {
     button.addEventListener('click', () => {
@@ -129,8 +141,29 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
         : 'Du hast dich für eine Katze entschieden. Eine eigenständige, aufmerksame Gefährtin.';
     });
   });
+  if (savedProfile?.companionChoice) {
+    companionChoice = savedProfile.companionChoice;
+    choiceButtons.forEach((button) => button.classList.toggle('selected', button.dataset.companion === companionChoice));
+    if (startButton) startButton.disabled = false;
+  }
   startButton?.addEventListener('click', () => {
     if (!companionChoice) return;
+    const playerName = playerNameInput?.value.trim() ?? '';
+    const companionName = companionNameInput?.value.trim() ?? '';
+    if (playerName.length < 2 || companionName.length < 2) {
+      if (profileHint) profileHint.textContent = 'Bitte gib beiden einen Namen mit mindestens zwei Zeichen.';
+      return;
+    }
+    const profile: SavedProfile = {
+      playerName: playerName.slice(0, 20),
+      companionName: companionName.slice(0, 20),
+      companionChoice,
+    };
+    try {
+      localStorage.setItem('mmm-profile', JSON.stringify(profile));
+    } catch {
+      if (profileHint) profileHint.textContent = 'Lokales Speichern ist nicht verfügbar; du kannst trotzdem starten.';
+    }
     started = true;
     companion.enabled = true;
     if (companionChoice === 'cat') {
@@ -140,9 +173,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       companion.findByName('Right ear')?.setLocalScale(0.2, 0.72, 0.2);
     }
     bootScreen?.classList.add('hidden');
-    message && (message.textContent = companionChoice === 'dog'
-      ? 'Dein Hund begleitet dich. Erkunde die Umgebung und finde das Signalfragment.'
-      : 'Deine Katze begleitet dich. Erkunde die Umgebung und finde das Signalfragment.');
+    const companionLabel = companionChoice === 'dog' ? 'Hund' : 'Katze';
+    const hudTitle = document.querySelector<HTMLElement>('#hud strong');
+    if (hudTitle) hudTitle.textContent = `${playerName} & ${companionName}`;
+    message && (message.textContent = `${companionName}, dein ${companionLabel}, begleitet dich. Finde das Meridian-Signalfragment.`);
   });
 
   canvas.addEventListener('pointerdown', (event) => {
