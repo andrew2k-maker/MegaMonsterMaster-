@@ -141,7 +141,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   if (foxTamed) wildFox.enabled = false;
 
   let started = false;
-  let shardFound = false;
+  let shardFound = localStorage.getItem('mmm-shard-found') === 'true';
+  if (shardFound) crystal.enabled = false;
   let elapsed = 0;
   let yaw = 0;
   let distance = 8.5;
@@ -292,6 +293,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       delta.add(right.clone().mulScalar(movement.x));
       const speed = keyboard.isPressed(pc.KEY_SHIFT) ? 8.5 : 5;
       player.translate(delta.mulScalar(speed * dt));
+      const boundedPosition = player.getPosition();
+      boundedPosition.x = Math.max(-48, Math.min(48, boundedPosition.x));
+      boundedPosition.z = Math.max(-48, Math.min(48, boundedPosition.z));
+      player.setPosition(boundedPosition);
       player.setEulerAngles(0, Math.atan2(delta.x, delta.z) * 180 / Math.PI, 0);
     }
 
@@ -330,6 +335,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (nearShard && !shardFound && keyboard.wasPressed(pc.KEY_E)) {
       shardFound = true;
       crystal.enabled = false;
+      try { localStorage.setItem('mmm-shard-found', 'true'); } catch { /* progress remains in this session */ }
       message && (message.textContent = 'Fragment geborgen! Das Meridian-Signal ist nun Teil deiner Aufzeichnungen.');
     } else if (!shardFound && nearShard) {
       message && (message.textContent = 'Drücke E, um das Meridian-Fragment zu untersuchen.');
