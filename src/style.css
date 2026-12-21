@@ -29,3 +29,14 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #17
 .capture-panel p { margin: 0; color: #d3dfc9; font-size: .9rem; }
 #animal-name-button { border: 0; border-radius: 999px; padding: 10px 20px; background: #e9bd5c; color: #233126; font-weight: 800; cursor: pointer; }
 #roster-count { color: #e9bd5c; font-size: .72rem; }
+
+.controls-hint { color: #aebfae; font-size: .68rem; line-height: 1.4; max-width: 290px; }
+#boot-screen { overflow-y: auto; }
+@media (max-width: 560px) {
+  #boot-screen { align-content: center; gap: 8px; padding: 18px 14px; }
+  #boot-screen h1 { font-size: clamp(2rem, 11vw, 3.2rem); }
+  .companion-choice { min-width: 128px; padding: 10px 12px; }
+  #hud { left: 8px; top: 8px; right: 8px; padding: 9px 11px; }
+  #hud span { font-size: .74rem; }
+  .capture-panel { bottom: 12px; }
+}
