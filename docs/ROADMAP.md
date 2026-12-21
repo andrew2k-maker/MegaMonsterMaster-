@@ -17,7 +17,7 @@
 - [ ] Add animation sets, sounds and more convincing animal behaviour
 - [x] Mentor NPC Mira Tal, opening dialogue and persistent first quest
 - [x] Team/refuge management panel with swapping between active team and refuge
-- [ ] Add first turn-based battle
+- [x] First turn-based companion training battle with strike, guard, bond recovery, enemy turns, win/loss and persistent victory
 - [ ] Add deployment target and public play link
 
 ## Phase 2 – Adventure systems
