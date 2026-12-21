@@ -417,6 +417,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       companionLeftEar.render!.material = catMat;
       companionRightEar.render!.material = catMat;
       companionTail.render!.material = catMat;
+      companionLegs.forEach((leg) => { leg.render!.material = catMat; });
       companionLeftEar.setLocalScale(0.2, 0.72, 0.2);
       companionRightEar.setLocalScale(0.2, 0.72, 0.2);
     }
