@@ -1,5 +1,5 @@
 import * as pc from 'playcanvas';
-import { createEmptyRoster, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
+import { createEmptyRoster, moveFromRefuge, moveToRefuge, nameTamedAnimal, registerTamedAnimal, type AnimalRoster } from './systems/animalRoster';
 import { advanceOpeningQuest, createInitialStoryProgress, openingQuestLabel, type StoryProgress } from './systems/storyProgress';
 
 type PrimitiveType = 'asset' | 'box' | 'capsule' | 'cone' | 'cylinder' | 'plane' | 'sphere' | 'torus';
@@ -156,6 +156,10 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     storyProgress = createInitialStoryProgress();
   }
   let shardFound = storyProgress.signalShardFound || localStorage.getItem('mmm-shard-found') === 'true';
+  if (shardFound && storyProgress.openingQuest !== 'complete') {
+    storyProgress = { openingQuest: 'complete', mentorDialogueSeen: true, signalShardFound: true };
+    try { localStorage.setItem('mmm-story', JSON.stringify(storyProgress)); } catch { /* migration is best effort */ }
+  }
   if (shardFound) crystal.enabled = false;
   let elapsed = 0;
   let yaw = 0;
@@ -174,6 +178,9 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   const animalNameInput = document.querySelector<HTMLInputElement>('#animal-name');
   const animalNameButton = document.querySelector<HTMLButtonElement>('#animal-name-button');
   const rosterCount = document.querySelector<HTMLElement>('#roster-count');
+  const teamPanel = document.querySelector<HTMLElement>('#team-panel');
+  const teamList = document.querySelector<HTMLElement>('#team-list');
+  const teamClose = document.querySelector<HTMLButtonElement>('#team-close');
   const captureHint = document.querySelector<HTMLElement>('#capture-hint');
   const questObjective = document.querySelector<HTMLElement>('#quest-objective');
   const dialoguePanel = document.querySelector<HTMLElement>('#dialogue-panel');
@@ -192,8 +199,47 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     if (questObjective) questObjective.textContent = openingQuestLabel(storyProgress);
   };
   if (questObjective) questObjective.textContent = openingQuestLabel(storyProgress);
+  const renderTeamPanel = () => {
+    if (!teamList) return;
+    teamList.replaceChildren();
+    const addSection = (title: string, animals: AnimalRoster['active'], destination: 'active' | 'refuge') => {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      teamList.append(heading);
+      if (animals.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'team-empty';
+        empty.textContent = 'Noch keine Tiere.';
+        teamList.append(empty);
+      }
+      animals.forEach((animal) => {
+        const row = document.createElement('div');
+        row.className = 'team-animal';
+        const label = document.createElement('span');
+        label.textContent = `${animal.nickname} · ${animal.species} · Bindung ${animal.bond}`;
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.textContent = destination === 'active' ? 'Ins Refugium' : 'Ins Team';
+        action.addEventListener('click', () => {
+          const result = destination === 'active' ? moveToRefuge(roster, animal.id) : moveFromRefuge(roster, animal.id);
+          if (!result.ok) {
+            if (message) message.textContent = result.reason === 'team-full' ? 'Dein Team ist bereits voll.' : 'Das Tier konnte nicht verschoben werden.';
+            return;
+          }
+          roster = result.roster;
+          try { localStorage.setItem('mmm-roster', JSON.stringify(roster)); } catch { /* session remains playable */ }
+          renderRosterCount();
+        });
+        row.append(label, action);
+        teamList.append(row);
+      });
+    };
+    addSection('Aktives Team · max. 3', roster.active, 'active');
+    addSection('Tierrefugium', roster.refuge, 'refuge');
+  };
   const renderRosterCount = () => {
     if (rosterCount) rosterCount.textContent = `Team: ${roster.active.length}/3 zusätzliche Tiere · Refugium: ${roster.refuge.length}`;
+    renderTeamPanel();
   };
   renderRosterCount();
   type SavedProfile = { playerName: string; companionName: string; companionChoice: 'dog' | 'cat' };
@@ -255,6 +301,7 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
     message && (message.textContent = `${companionName}, dein ${companionLabel}, begleitet dich. Finde das Meridian-Signalfragment.`);
   });
 
+  teamClose?.addEventListener('click', () => teamPanel?.classList.add('hidden'));
   dialogueNext?.addEventListener('click', () => {
     dialogueIndex += 1;
     if (dialogueIndex >= mentorLines.length) {
@@ -325,6 +372,15 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       return;
     }
 
+    if (keyboard.wasPressed(pc.KEY_T) && !dialogueOpen) {
+      teamPanel?.classList.toggle('hidden');
+      renderTeamPanel();
+    }
+    if (keyboard.wasPressed(pc.KEY_ESCAPE)) {
+      teamPanel?.classList.add('hidden');
+      dialoguePanel?.classList.add('hidden');
+      dialogueOpen = false;
+    }
     const x = (keyboard.isPressed(pc.KEY_D) ? 1 : 0) - (keyboard.isPressed(pc.KEY_A) ? 1 : 0);
     const z = (keyboard.isPressed(pc.KEY_S) ? 1 : 0) - (keyboard.isPressed(pc.KEY_W) ? 1 : 0);
     movement.set(x, 0, z);
