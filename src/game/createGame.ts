@@ -165,11 +165,11 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
   }
   foxPart('Fox body', 'sphere', new pc.Vec3(0, 0.48, 0), new pc.Vec3(0.95, 0.62, 1.25), foxCoat);
   foxPart('Fox chest', 'sphere', new pc.Vec3(0, 0.38, -0.45), new pc.Vec3(0.62, 0.48, 0.55), foxCream);
-  foxPart('Fox head', 'sphere', new pc.Vec3(0, 0.82, -0.68), new pc.Vec3(0.62, 0.56, 0.62), foxCoat);
+  const foxHead = foxPart('Fox head', 'sphere', new pc.Vec3(0, 0.82, -0.68), new pc.Vec3(0.62, 0.56, 0.62), foxCoat);
   foxPart('Fox muzzle', 'cone', new pc.Vec3(0, 0.66, -1.08), new pc.Vec3(0.24, 0.52, 0.24), foxCream);
   foxPart('Fox ear left', 'cone', new pc.Vec3(-0.34, 1.3, -0.76), new pc.Vec3(0.2, 0.58, 0.2), foxCoat);
   foxPart('Fox ear right', 'cone', new pc.Vec3(0.34, 1.3, -0.76), new pc.Vec3(0.2, 0.58, 0.2), foxCoat);
-  foxPart('Fox tail', 'cone', new pc.Vec3(0, 0.7, 0.92), new pc.Vec3(0.3, 0.95, 0.3), foxCoat);
+  const foxTail = foxPart('Fox tail', 'cone', new pc.Vec3(0, 0.7, 0.92), new pc.Vec3(0.3, 0.95, 0.3), foxCoat);
   foxPart('Fox tail tip', 'sphere', new pc.Vec3(0, 0.72, 1.55), new pc.Vec3(0.27, 0.28, 0.3), foxCream);
   app.root.addChild(wildFox);
   wildFox.setPosition(-4, 0, -6);
@@ -553,6 +553,8 @@ export async function createGame(canvas: HTMLCanvasElement): Promise<GameRuntime
       } else if (started && playerDistance <= 3.8) {
         wildFox.lookAt(playerPosition.x, 0, playerPosition.z);
       }
+      foxTail.setLocalEulerAngles(Math.sin(elapsed * (playerDistance < 7 ? 5.5 : 2.2)) * (playerDistance < 7 ? 22 : 9), 0, Math.sin(elapsed * 1.7) * 5);
+      foxHead.setLocalPosition(0, 0.82 + Math.sin(elapsed * 2.8) * 0.025, -0.68);
     } else wildFox.enabled = false;
     if (!started) {
       camera.setPosition(0, 8, 25);
