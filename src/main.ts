@@ -1,9 +1,10 @@
 import { createGame } from './game/createGame';
 import './style.css';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
+const canvasElement = document.querySelector<HTMLCanvasElement>('#game-canvas');
 const status = document.querySelector<HTMLElement>('#boot-status');
-if (!canvas) throw new Error('Game canvas #game-canvas fehlt.');
+if (!canvasElement) throw new Error('Game canvas #game-canvas fehlt.');
+const canvas: HTMLCanvasElement = canvasElement;
 
 async function boot() {
   try {
