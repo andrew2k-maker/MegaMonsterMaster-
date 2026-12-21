@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17251e" />
+    <title>MegaMonsterMaster</title>
+  </head>
+  <body>
+    <main id="game-root">
+      <canvas id="game-canvas" aria-label="MegaMonsterMaster 3D-Spielwelt"></canvas>
+      <section id="boot-screen">
+        <p class="eyebrow">EIN NEUES ABENTEUER BEGINNT</p>
+        <h1>MegaMonsterMaster</h1>
+        <p>Eine wilde Welt. Uralte Ruinen. Kreaturen, die zu Legenden werden.</p>
+        <button id="start-button" type="button">Welt betreten</button>
+        <small id="boot-status">Initialisiere Spielwelt …</small>
+      </section>
+      <section id="hud" aria-live="polite">
+        <strong>MegaMonsterMaster</strong>
+        <span id="hud-message">Erkunde die Umgebung.</span>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
