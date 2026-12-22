@@ -1,45 +1,7 @@
-<!doctype html>
-<html lang="de">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#041522"/><title>SUPER SPORE — Proto Life</title></head>
-<body>
-<div id="spore-app">
-  <canvas id="spore-canvas" aria-label="3D-Unterwasserwelt"></canvas>
-  <header class="spore-top">
-    <div class="spore-brand"><span>✳</span><div><strong>SUPER SPORE</strong><small>PROTO LIFE · URMEER / SEKTOR 001</small></div></div>
-    <div class="top-stat"><small>GENERATION</small><b id="generation">01</b></div>
-    <div class="top-stat"><small>DNA-PUNKTE</small><b id="dna">0</b></div>
-    <div class="top-stat"><small>POPULATION</small><b id="population">18</b></div>
-    <button id="pause" class="spore-pause">Ⅱ PAUSE</button>
-  </header>
-  <aside class="spore-panel left">
-    <div class="panel-title">DEIN ORGANISMUS <span class="live-dot"></span></div>
-    <div class="creature-card"><div class="creature-orb">✳</div><div><strong id="species">Primordia</strong><small id="species-sub">Urzelle · Generation 1</small></div></div>
-    <div class="stat-row"><span>Biomasse</span><b id="mass">42%</b></div><div class="bar"><i id="mass-bar"></i></div>
-    <div class="stat-row"><span>Energie</span><b id="energy">78%</b></div><div class="bar energy"><i id="energy-bar"></i></div>
-    <div class="stat-row"><span>DNA-Fortschritt</span><b id="progress">0 / 100</b></div><div class="bar dna-bar"><i id="progress-bar"></i></div>
-    <div class="panel-separator"></div>
-    <div class="panel-title">MUTATIONEN</div>
-    <button class="mutation" data-mutation="speed"><span>➤</span><div><b>Geißel verstärken</b><small>+Bewegungsgeschwindigkeit</small></div><em id="speed-level">0/3</em></button>
-    <button class="mutation" data-mutation="sense"><span>◎</span><div><b>Sensoren entwickeln</b><small>Nahrung früher erkennen</small></div><em id="sense-level">0/3</em></button>
-    <button class="mutation" data-mutation="shell"><span>⬡</span><div><b>Membran verstärken</b><small>Mehr Schutz vor Räubern</small></div><em id="shell-level">0/3</em></button>
-    <small class="panel-note">Mutation kostet 1 DNA-Punkt.</small>
-  </aside>
-  <aside class="spore-panel right">
-    <div class="panel-title">LEBENSRAUM <span class="environment-tag">URMEER</span></div>
-    <div class="environment-art"><div class="sunbeam"></div><span>◌</span><small>PELAGISCHE ZONE</small></div>
-    <div class="eco-row"><span>Nährstoffdichte</span><b class="good">REICH</b></div>
-    <div class="eco-row"><span>Wassertemperatur</span><b>18,4 °C</b></div>
-    <div class="eco-row"><span>Gefahrenstufe</span><b class="warn">MITTEL</b></div>
-    <div class="panel-separator"></div>
-    <div class="panel-title">EVOLUTIONSZIEL</div>
-    <div class="mission"><b>Werde komplexer</b><p>Sammle Nährstoffe, erreiche 100 Biomasse und entwickle dich durch Zellteilung weiter.</p><div id="mission-progress">Biomasse: 42 / 100</div></div>
-    <div class="panel-separator"></div>
-    <div class="panel-title">FELDNOTIZEN</div><div id="log" class="field-log">Deine Zelle erwacht im Urmeer.</div>
-  </aside>
-  <div class="center-tip" id="tip">SAMMLE LEUCHTENDE NÄHRSTOFFE · MEIDE DIE ROTEN RÄUBER</div>
-  <footer class="spore-footer"><span><i class="live-dot"></i> ÖKOSYSTEM AKTIV</span><span>WASD / PFEILE: SCHWIMMEN · SHIFT: SCHUB · KLICK: MUTATION</span><button id="help">STEUERUNG</button></footer>
-  <div id="notice" class="notice"></div>
-  <div id="help-modal" class="modal hidden"><div><button id="close-help">×</button><h2>ÜBERLEBEN IM URMEER</h2><p><b>WASD / Pfeiltasten</b> – Zelle bewegen</p><p><b>Shift</b> – kurzer Energieschub</p><p><b>Leuchtende Partikel</b> – Nahrung und Biomasse</p><p><b>Rote Organismen</b> – Räuber, halte Abstand</p><p><b>Mutationen</b> – DNA-Punkte investieren</p><p><b>100 Biomasse</b> – Zellteilung und nächste Generation</p></div></div>
-</div>
-<script type="module" src="/src/superspore.ts"></script>
-</body></html>
+<!doctype html><html lang="de"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><meta name="theme-color" content="#031522"/><title>SUPER SPORE — Proto Life</title></head><body><main id="spore-app"><canvas id="spore-canvas"></canvas>
+<div class="hud"><div class="brand">✳ <b>SUPER SPORE</b><small>URMEER · GEN <span id="generation">1</span></small></div><div class="meters"><div><span>BIOMASSE</span><b id="mass">42%</b><i><em id="mass-bar"></em></i></div><div><span>ENERGIE</span><b id="energy">78%</b><i class="energy"><em id="energy-bar"></em></i></div></div><button id="evolve">DNA <b id="dna">0</b> · MUTATION</button></div>
+<div class="hint">WASD / PFEILE ZUM SCHWIMMEN · SHIFT = SCHUB</div>
+<div id="joystick" class="joystick"><div id="stick"></div></div>
+<button id="pause" class="pause">Ⅱ</button>
+<div id="mutations" class="mutations hidden"><button class="close" id="close-mutations">×</button><h2>MUTATIONEN</h2><p>Verändere deine Zelle mit gesammelter DNA.</p><button class="mutation" data-mutation="speed">⚡ Geißel verstärken <small id="speed-level">0/3</small></button><button class="mutation" data-mutation="sense">◎ Nährstoffsensor <small id="sense-level">0/3</small></button><button class="mutation" data-mutation="shell">⬡ Schutzmembran <small id="shell-level">0/3</small></button></div>
+<div id="notice" class="notice"></div></main><script type="module" src="/src/superspore.ts"></script></body></html>
