@@ -16,13 +16,21 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const WORLD = 32;
 
 const canvas = $<HTMLCanvasElement>('spore-canvas');
-const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false } });
+const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: true } });
 app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
 app.setCanvasResolution(pc.RESOLUTION_AUTO);
 app.scene.ambientLight = new pc.Color(.28, .5, .58);
 
 const camera = new pc.Entity('Camera');
-camera.addComponent('camera', { clearColor: new pc.Color(.012, .075, .12), fov: 48, farClip: 200 });
+camera.addComponent('camera', { clearColor: new pc.Color(0, 0, 0, 0), fov: 48, farClip: 220 });
+camera.camera!.toneMapping = pc.TONEMAP_ACES;
+camera.camera!.gammaCorrection = pc.GAMMA_SRGB;
+const fog = new pc.FogParams();
+fog.type = pc.FOG_LINEAR;
+fog.color = new pc.Color(.03, .16, .24);
+fog.start = 24;
+fog.end = 82;
+camera.camera!.fog = fog;
 app.root.addChild(camera);
 const sun = new pc.Entity('Sun');
 sun.addComponent('light', { type: 'directional', color: new pc.Color(.45, .9, .88), intensity: 1.8, castShadows: true, shadowResolution: 1024 });
@@ -32,6 +40,13 @@ const fill = new pc.Entity('Fill');
 fill.addComponent('light', { type: 'omni', color: new pc.Color(.08, .45, .6), intensity: 2.2, range: 70 });
 fill.setPosition(-10, 9, 4);
 app.root.addChild(fill);
+const rim = new pc.Entity('Magenta rim');
+rim.addComponent('light', { type: 'directional', color: new pc.Color(.55, .25, .6), intensity: .55 });
+rim.setEulerAngles(-30, -120, 0);
+app.root.addChild(rim);
+const playerGlow = new pc.Entity('Player glow');
+playerGlow.addComponent('light', { type: 'omni', color: new pc.Color(.25, .95, .85), intensity: 1.6, range: 13 });
+app.root.addChild(playerGlow);
 
 function material(hex: string, em = 0, opacity = 1): pc.StandardMaterial {
   const n = parseInt(hex.slice(1), 16);
@@ -81,6 +96,76 @@ for (let i = 0; i < 110; i++) plankton.push(sphere('Plankton', app.root, [rand(-
 const bubbles: pc.Entity[] = [];
 for (let i = 0; i < 36; i++) { const s = rand(.06, .2); bubbles.push(sphere('Bubble', app.root, [rand(-36, 36), rand(-5, 8), rand(-36, 36)], [s, s, s], bubbleMat)); }
 
+/* ---------- Dekor: Felsen, Korallen, Kristalle, Seesterne, Quallen, Fischschwarm ---------- */
+const rockMat = material('#2c4a5e'), rockMat2 = material('#3a5a6b');
+for (let i = 0; i < 34; i++) {
+  const sc = rand(.7, 2.6);
+  const rock = sphere('Rock', app.root, [rand(-42, 42), -5.4 + sc * .25, rand(-42, 42)], [sc, sc * rand(.45, .75), sc * rand(.7, 1.1)], i % 2 ? rockMat : rockMat2);
+  rock.setEulerAngles(rand(-14, 14), rand(0, 360), rand(-14, 14));
+}
+const coralColors = ['#ff7a9e', '#ff9e5e', '#c77dff', '#ff5e7a', '#ffb86b'];
+for (let i = 0; i < 26; i++) {
+  const x = rand(-40, 40), z = rand(-40, 40), mat = material(coralColors[i % 5], .55);
+  const branches = 3 + Math.floor(rand(0, 3));
+  for (let b = 0; b < branches; b++) {
+    const h = rand(.8, 2.1);
+    const branch = cone('Coral', app.root, [x + rand(-.5, .5), -5 + h / 2, z + rand(-.5, .5)], [.16, h, .16], mat);
+    branch.setEulerAngles(rand(-24, 24), 0, rand(-24, 24));
+    sphere('Coral tip', app.root, [x + rand(-.6, .6), -5 + h, z + rand(-.6, .6)], [.14, .14, .14], material('#ffe3f4', 1.6));
+  }
+  sphere('Anemone', app.root, [x, -4.85, z], [.42, .3, .42], mat);
+}
+for (let i = 0; i < 18; i++) {
+  const x = rand(-40, 40), z = rand(-40, 40);
+  const mat = material(i % 2 ? '#4dd8ff' : '#b388ff', 1.9, .85);
+  for (let k = 0; k < 3; k++) {
+    const h = rand(.7, 1.9);
+    const crystal = cone('Crystal', app.root, [x + rand(-.4, .4), -5 + h / 2, z + rand(-.4, .4)], [.2, h, .2], mat);
+    crystal.setEulerAngles(rand(-18, 18), 0, rand(-18, 18));
+  }
+}
+for (let i = 0; i < 14; i++) {
+  const x = rand(-38, 38), z = rand(-38, 38), mat = material(i % 2 ? '#ffb86b' : '#ff8fab', .5);
+  for (let arm = 0; arm < 5; arm++) {
+    const a = arm / 5 * Math.PI * 2;
+    const limb = cone('Starfish arm', app.root, [x + Math.cos(a) * .32, -4.92, z + Math.sin(a) * .32], [.13, .55, .13], mat);
+    const q = new pc.Quat().setFromAxisAngle(new pc.Vec3(Math.sin(a), 0, -Math.cos(a)), 90);
+    limb.setLocalRotation(q);
+  }
+  sphere('Starfish center', app.root, [x, -4.9, z], [.2, .1, .2], mat);
+}
+interface Jelly { entity: pc.Entity; x: number; z: number; phase: number; tentacles: pc.Entity[] }
+const jellies: Jelly[] = [];
+for (let i = 0; i < 7; i++) {
+  const e = new pc.Entity('Jellyfish');
+  const mat = material(i % 2 ? '#f2a7ff' : '#8ad8ff', 1.1, .42);
+  sphere('Dome', e, [0, 0, 0], [.75, .6, .75], mat);
+  sphere('Inner glow', e, [0, -.08, 0], [.4, .34, .4], material('#ffffff', 1.8, .55));
+  const tentacles: pc.Entity[] = [];
+  for (let t = 0; t < 7; t++) {
+    const a = t / 7 * Math.PI * 2;
+    tentacles.push(prim('cylinder', 'Tentacle', e, [Math.cos(a) * .45, -.85, Math.sin(a) * .45], [.045, 1.5, .045], mat));
+  }
+  app.root.addChild(e);
+  jellies.push({ entity: e, x: rand(-34, 34), z: rand(-34, 34), phase: rand(0, 6), tentacles });
+}
+const fishSchool: pc.Entity[] = [];
+for (let i = 0; i < 26; i++) {
+  const e = new pc.Entity('Fish');
+  const mat = material(i % 3 ? '#7ad4ff' : '#ffd97a', .9);
+  sphere('Fish body', e, [0, 0, 0], [.09, .11, .3], mat);
+  const tail = cone('Fish tail', e, [0, 0, -.34], [.16, .3, .05], mat);
+  tail.setEulerAngles(-90, 0, 0);
+  app.root.addChild(e);
+  fishSchool.push(e);
+}
+/* Weiche Bodenschatten unter den Kreaturen */
+const shadowMat = material('#010a12', 0, .42);
+function blobShadow(scale: number): pc.Entity {
+  return sphere('Blob shadow', app.root, [0, -4.88, 0], [scale, .06, scale], shadowMat);
+}
+const playerShadow = blobShadow(1.1);
+
 /* ---------- Spielerzelle mit sichtbaren Mutations-Teilen ---------- */
 function buildCell(mat: pc.StandardMaterial, nucleus: pc.StandardMaterial): pc.Entity {
   const cell = new pc.Entity('Cell');
@@ -94,6 +179,8 @@ function buildCell(mat: pc.StandardMaterial, nucleus: pc.StandardMaterial): pc.E
 }
 const player = buildCell(playerMat, nucleusMat);
 const membrane = player.children[0] as pc.Entity;
+sphere('Aura', player, [0, 0, 0], [.98, .9, .98], material('#5ff2d2', 1.4, .13));
+sphere('Highlight', player, [-.3, .42, .55], [.2, .12, .08], material('#ffffff', 2.2, .8));
 
 const cilia: pc.Entity[] = [];
 for (let i = 0; i < 20; i++) cilia.push(sphere('Cilium', player, [0, 0, 0], [.1, .1, .3], glowMat));
@@ -184,8 +271,8 @@ function spawnFood(f: Food): void {
 for (let i = 0; i < 48; i++) {
   const kind: FoodKind = i < 28 ? 'plant' : 'meat';
   const e = new pc.Entity(kind);
-  if (kind === 'plant') { sphere('Plant food', e, [0, 0, 0], [.2, .26, .2], plantFoodMat); sphere('Leaf', e, [.14, .16, 0], [.12, .18, .06], plantMat); }
-  else { sphere('Meat', e, [0, 0, 0], [.24, .18, .24], meatMat); sphere('Meat chunk', e, [.16, .1, .08], [.13, .13, .13], material('#ffb3a7', 1.2)); }
+  if (kind === 'plant') { sphere('Plant food', e, [0, 0, 0], [.2, .26, .2], plantFoodMat); sphere('Leaf', e, [.14, .16, 0], [.12, .18, .06], plantMat); sphere('Halo', e, [0, 0, 0], [.36, .36, .36], material('#a4ff79', 1.6, .16)); }
+  else { sphere('Meat', e, [0, 0, 0], [.24, .18, .24], meatMat); sphere('Meat chunk', e, [.16, .1, .08], [.13, .13, .13], material('#ffb3a7', 1.2)); sphere('Halo', e, [0, 0, 0], [.4, .4, .4], material('#ff7a6b', 1.4, .16)); }
   app.root.addChild(e);
   const f: Food = { entity: e, kind, x: 0, z: 0, phase: rand(0, 6) };
   spawnFood(f);
@@ -226,6 +313,8 @@ for (let i = 0; i < 5; i++) {
   app.root.addChild(e);
   predators.push({ entity: e, x: rand(-WORLD, WORLD), z: rand(-WORLD, WORLD), vx: 0, vz: 0, size: 1.1, hp: 34, phase: rand(0, 6), biteCd: 0 });
 }
+const creatureShadows: { shadow: pc.Entity; c: Creature }[] = [];
+for (const c of [...prey, ...predators]) creatureShadows.push({ shadow: blobShadow(c.size * 1.5), c });
 const ambient: Creature[] = [];
 for (let i = 0; i < 9; i++) {
   const e = new pc.Entity('Ambient cell');
@@ -250,6 +339,7 @@ for (let i = 0; i < 9; i++) {
   tail.setEulerAngles(-90, 0, 0);
   app.root.addChild(e);
   predators.push({ entity: e, x: 24, z: -24, vx: 0, vz: 0, size: 2.4, hp: 130, phase: 1, biteCd: 0, giant: true });
+  creatureShadows.push({ shadow: blobShadow(3.6), c: predators[predators.length - 1] });
 }
 /* Goldene Nährstoffkugel: selten, kurz da, +2 DNA */
 const goldFood = new pc.Entity('Golden nutrient');
@@ -284,6 +374,20 @@ for (let i = 0; i < 70; i++) {
 }
 function burst(x: number, z: number, count: number, speed = 2.4): void {
   let done = 0;
+  for (const j of jellies) {
+    const bob = Math.sin(elapsed * 1.1 + j.phase);
+    j.entity.setPosition(j.x + Math.sin(elapsed * .14 + j.phase) * 3, .6 + bob * .55, j.z + Math.cos(elapsed * .11 + j.phase) * 3);
+    const squash = 1 + bob * .13;
+    j.entity.setLocalScale(squash, 2 - squash, squash);
+    j.tentacles.forEach((t, i) => t.setEulerAngles(Math.sin(elapsed * 2 + j.phase + i) * 13, 0, Math.cos(elapsed * 1.7 + i) * 13));
+  }
+  fishSchool.forEach((f, i) => {
+    const a = elapsed * .22 + i * .24;
+    const r = 15 + Math.sin(i * 2.7) * 3.5;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    f.setPosition(x, 1.6 + Math.sin(elapsed * 2.4 + i) * .35, z);
+    f.setEulerAngles(0, Math.atan2(-Math.sin(a), Math.cos(a)) * 180 / Math.PI + 90, Math.sin(elapsed * 6 + i) * 16);
+  });
   for (const p of particles) {
     if (p.life > 0) continue;
     const a = rand(0, Math.PI * 2);
@@ -472,7 +576,18 @@ function nextGeneration(): void {
 const keys: Record<string, boolean> = {};
 /* Instinkt-Steuerung: irgendwo drücken & halten — Zelle schwimmt zum Finger.
    Weiter weg vom Bildschirmzentrum = schneller, ganz außen = Schub. */
-let pointerId: number | null = null, pointerX = 0, pointerY = 0;
+let pointerId: number | null = null, pointerX = 0, pointerY = 0, stickOriginX = 0, stickOriginY = 0;
+const stickBase = $('stick-base'), stickKnob = $('stick-knob');
+function drawStick(): void {
+  if (pointerId === null) { stickBase.classList.add('hidden'); return; }
+  stickBase.classList.remove('hidden');
+  stickBase.style.left = stickOriginX + 'px';
+  stickBase.style.top = stickOriginY + 'px';
+  let dx = pointerX - stickOriginX, dy = pointerY - stickOriginY;
+  const d = Math.hypot(dx, dy), max = 46;
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  stickKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
@@ -480,10 +595,10 @@ window.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'p' || e.key === 'Escape') togglePause();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pointerId = null; });
-canvas.addEventListener('pointerdown', e => { pointerId = e.pointerId; pointerX = e.clientX; pointerY = e.clientY; });
-window.addEventListener('pointermove', e => { if (pointerId === e.pointerId) { pointerX = e.clientX; pointerY = e.clientY; } });
-const endPointer = (e: PointerEvent) => { if (pointerId === e.pointerId) pointerId = null; };
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pointerId = null; drawStick(); });
+canvas.addEventListener('pointerdown', e => { pointerId = e.pointerId; stickOriginX = e.clientX; stickOriginY = e.clientY; pointerX = e.clientX; pointerY = e.clientY; drawStick(); });
+window.addEventListener('pointermove', e => { if (pointerId === e.pointerId) { pointerX = e.clientX; pointerY = e.clientY; drawStick(); } });
+const endPointer = (e: PointerEvent) => { if (pointerId === e.pointerId) { pointerId = null; drawStick(); } };
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
 
@@ -613,19 +728,21 @@ app.on('update', (dt: number) => {
   shake = Math.max(0, shake - step * 1.6);
   playerMat.emissiveIntensity = hurtFlash > 0 ? 2.2 : .55;
 
-  /* Instinkt-Steuerung: Finger/Maus irgendwo halten, Zelle schwimmt dorthin.
-     Abstand vom Zentrum = Tempo, ganz außen = Schub. WASD geht auch. */
+  /* Unsichtbarer Analogstick: Druckpunkt = Mitte, Ziehen = Richtung + Tempo,
+     weit ziehen (über den Stick-Rand hinaus) = Schub. WASD geht auch. */
   let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   let pointerBoost = false;
   if (pointerId !== null) {
-    const range = Math.min(window.innerWidth, window.innerHeight) / 2;
-    ix = (pointerX - window.innerWidth / 2) / range;
-    iz = (pointerY - window.innerHeight / 2) / range;
-    const mag = Math.hypot(ix, iz);
-    if (mag < .07) { ix = 0; iz = 0; }
-    else if (mag > 1) { ix /= mag; iz /= mag; }
-    pointerBoost = mag > .82;
+    const dx = pointerX - stickOriginX, dy = pointerY - stickOriginY;
+    const dist = Math.hypot(dx, dy), radius = 72;
+    if (dist < 9) { ix = 0; iz = 0; }
+    else {
+      const mag = Math.min(dist / radius, 1);
+      ix = dx / dist * mag;
+      iz = dy / dist * mag;
+      pointerBoost = dist > radius * 1.45;
+    }
   }
   const inputMag = Math.hypot(ix, iz);
   const moving = inputMag > .1;
@@ -664,6 +781,11 @@ app.on('update', (dt: number) => {
     c.setLocalPosition(Math.cos(a) * r, Math.sin(elapsed * 5 + i) * .14, Math.sin(a) * r);
   });
   if (boosting && Math.random() < .55) burst(px - Math.sin(yaw), pz - Math.cos(yaw), 1, .7);
+  playerGlow.setPosition(px, .6, pz);
+  playerShadow.setPosition(px, -4.88, pz);
+  playerShadow.setLocalScale(1.15 * size, .06, 1.15 * size);
+  for (const s of creatureShadows) s.shadow.setPosition(s.c.x, -4.88, s.c.z);
+  camera.camera!.fov += ((boosting ? 55 : 48) - camera.camera!.fov) * Math.min(1, step * 3.5);
 
   /* Energie / Gesundheit */
   energy = clamp(energy + step * (boosting ? -10 : moving ? -1.1 : 1.6), 0, 100);
@@ -680,6 +802,8 @@ app.on('update', (dt: number) => {
       f.z += dz / d * step * (1.4 + upgrades.sense);
     }
     f.entity.setPosition(f.x, -1.55 + Math.sin(elapsed * 2 + f.phase) * .22, f.z);
+    const fp = 1 + Math.sin(elapsed * 3.4 + f.phase) * .16;
+    f.entity.setLocalScale(fp, fp, fp);
     f.entity.setEulerAngles(0, elapsed * 40 + f.phase * 60, 0);
     if (d < eatReach) eatFood(f);
   }

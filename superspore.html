@@ -9,6 +9,8 @@
 <body>
 <main id="spore-app">
 <canvas id="spore-canvas"></canvas>
+<div class="vignette"></div>
+<div id="stick-base" class="stick-base hidden"><div id="stick-knob"></div></div>
 
 <header class="hud" aria-label="Spielstatus">
   <div class="brand"><span class="brand-mark">✳</span><div><b>SuperEvolutionGame</b><small><span id="stage">URZELLE</span> · GEN <span id="generation">1</span> · POP <span id="population">18</span></small></div></div>
@@ -29,7 +31,7 @@
 
 <canvas id="radar" width="112" height="112" aria-label="Radar"></canvas>
 <div class="legend"><span><i class="dot plant"></i>Pflanzen</span><span><i class="dot meat"></i>Fleisch</span><span><i class="dot prey"></i>Beute</span><span><i class="dot danger"></i>Räuber</span></div>
-<div class="hint">👆 Finger / Maus irgendwo halten = dorthin schwimmen · weiter außen = Schub · 💥 Rammen = Angriff · E = Mutation</div>
+<div class="hint">🕹️ Irgendwo drücken &amp; ziehen = Analogstick · weit ziehen = Schub · 💥 Rammen = Angriff · E = Mutation</div>
 <div id="combo" class="combo hidden">🔥 FRESS-COMBO ×<b id="combo-n">3</b></div>
 
 
@@ -58,7 +60,7 @@
       <button data-diet="omnivore">🌀<b>Allesfresser</b><small>Alles gibt gutes Wachstum</small></button>
       <button data-diet="carnivore">🦷<b>Fleischfresser</b><small>Fleisch &amp; Beute geben doppeltes Wachstum</small></button>
     </div>
-    <small class="controls">Einfach irgendwo auf den Bildschirm drücken und halten — deine Zelle schwimmt zum Finger. Rammen greift automatisch an!</small>
+    <small class="controls">Drücke irgendwo auf den Bildschirm und ziehe — dort entsteht dein unsichtbarer Analogstick. Weit ziehen = Schub, Rammen greift automatisch an!</small>
   </div>
 </div>
 

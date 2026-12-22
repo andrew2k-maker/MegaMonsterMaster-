@@ -1,8 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap');
 *{box-sizing:border-box}
-html,body,#spore-app{margin:0;width:100vw;height:100dvh;overflow:hidden;background:#031522;color:#e8fffb;font-family:Arial,sans-serif;touch-action:none}
+html,body,#spore-app{margin:0;width:100vw;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#14586e 0%,#0a3a52 34%,#052238 62%,#02101e 100%);color:#e8fffb;font-family:Arial,sans-serif;touch-action:none}
 #spore-app{position:relative}
 #spore-canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;outline:0;z-index:0}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(1,8,16,.55) 100%),repeating-radial-gradient(circle at 22% 12%,rgba(140,255,230,.05) 0 90px,transparent 90px 210px);mix-blend-mode:screen;animation:caustics 9s ease-in-out infinite alternate}
+@keyframes caustics{from{opacity:.55;transform:translateX(-1.5%)}to{opacity:.95;transform:translateX(1.5%)}}
+.stick-base{position:fixed;z-index:6;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;border:1.5px solid rgba(140,255,230,.4);background:radial-gradient(circle,rgba(20,90,105,.14),rgba(20,90,105,.3));pointer-events:none}
+.stick-base:after{content:'';position:absolute;inset:34px;border-radius:50%;border:1px dashed rgba(140,255,230,.3)}
+#stick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(220,255,248,.95),rgba(80,220,200,.75));box-shadow:0 0 22px rgba(95,242,210,.8)}
 button{font-family:'DM Mono',monospace;cursor:pointer;color:inherit}
 
 /* ===== Obere Statusleiste (Spore-Stil) ===== */
