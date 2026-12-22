@@ -9,7 +9,6 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         orbital: resolve(__dirname, 'orbital.html'),
-        superspore: resolve(__dirname, 'superspore.html'),
       },
     },
   },
