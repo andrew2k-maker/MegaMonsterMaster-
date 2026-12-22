@@ -85,9 +85,8 @@ button{font-family:'DM Mono',monospace;cursor:pointer;color:inherit}
 .notice{position:fixed;z-index:8;top:128px;left:50%;transform:translateX(-50%) translateY(-8px);max-width:calc(100vw - 32px);padding:11px 18px;background:rgba(6,50,68,.94);border:1px solid #72ead7;border-radius:10px;color:#e5fff8;font:12px 'DM Mono';text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .notice.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-@media(pointer:coarse){
-  .joystick{display:block}.touch-actions{display:flex}.hint,.legend{display:none}
-}
+@media(pointer:coarse){.legend{display:none}.hint{bottom:10px;font-size:8px;max-width:calc(100vw - 16px);white-space:normal;text-align:center}}
+.combo{position:fixed;z-index:4;left:50%;bottom:52px;transform:translateX(-50%);padding:7px 14px;border-radius:20px;background:rgba(90,40,5,.82);border:1px solid #ffb86b;color:#ffe2b8;font:11px 'DM Mono';pointer-events:none}
 @media(max-width:760px){
   .hud{grid-template-columns:1fr auto;gap:5px 10px;padding:8px 10px 6px}
   .brand{font-size:15px}.brand-mark{font-size:19px}.brand small{font-size:7px}

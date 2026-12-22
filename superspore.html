@@ -29,17 +29,17 @@
 
 <canvas id="radar" width="112" height="112" aria-label="Radar"></canvas>
 <div class="legend"><span><i class="dot plant"></i>Pflanzen</span><span><i class="dot meat"></i>Fleisch</span><span><i class="dot prey"></i>Beute</span><span><i class="dot danger"></i>Räuber</span></div>
-<div class="hint">WASD / Pfeile oder Maus halten = schwimmen · SHIFT = Schub · LEERTASTE = Biss · E = Mutation</div>
+<div class="hint">👆 Finger / Maus irgendwo halten = dorthin schwimmen · weiter außen = Schub · 💥 Rammen = Angriff · E = Mutation</div>
+<div id="combo" class="combo hidden">🔥 FRESS-COMBO ×<b id="combo-n">3</b></div>
 
-<div id="joystick" class="joystick"><div id="stick"></div></div>
-<div class="touch-actions"><button id="bite">🦷<small>BISS</small></button><button id="boost">⚡<small>SCHUB</small></button></div>
 
 <aside id="mutations" class="mutations hidden" aria-label="Mutationen">
   <button class="close" id="close-mutations" aria-label="Schließen">×</button>
   <h2>🧬 EVOLUTIONS-EDITOR</h2>
   <p>DNA ausgeben, Körperteile sichtbar wachsen lassen. <b><span id="dna-panel">3</span> DNA</b> verfügbar.</p>
   <button class="mutation" data-mutation="speed"><span>⚡ Geißel<small>Schneller schwimmen</small></span><b id="speed-level">0/3</b><em id="speed-cost">1 DNA</em></button>
-  <button class="mutation" data-mutation="jaw"><span>🦷 Kiefer<small>Stärkerer Biss, größere Beute</small></span><b id="jaw-level">0/3</b><em id="jaw-cost">1 DNA</em></button>
+  <button class="mutation" data-mutation="jaw"><span>🦷 Kiefer<small>Rammen beißt zu, größere Beute</small></span><b id="jaw-level">0/3</b><em id="jaw-cost">1 DNA</em></button>
+  <button class="mutation" data-mutation="claw"><span>🐾 Krallen<small>Rammen wird zum Angriff</small></span><b id="claw-level">0/3</b><em id="claw-cost">1 DNA</em></button>
   <button class="mutation" data-mutation="spike"><span>🦔 Stacheln<small>Räuber verletzen sich an dir</small></span><b id="spike-level">0/3</b><em id="spike-cost">1 DNA</em></button>
   <button class="mutation" data-mutation="shell"><span>⬡ Schutzmembran<small>Weniger Schaden</small></span><b id="shell-level">0/3</b><em id="shell-cost">1 DNA</em></button>
   <button class="mutation" data-mutation="sense"><span>👁 Augen &amp; Sensoren<small>Futter wird angezogen</small></span><b id="sense-level">0/3</b><em id="sense-cost">1 DNA</em></button>
@@ -58,7 +58,7 @@
       <button data-diet="omnivore">🌀<b>Allesfresser</b><small>Alles gibt gutes Wachstum</small></button>
       <button data-diet="carnivore">🦷<b>Fleischfresser</b><small>Fleisch &amp; Beute geben doppeltes Wachstum</small></button>
     </div>
-    <small class="controls">Handy: Joystick links, Schub &amp; Biss rechts · PC: WASD, Shift, Leertaste</small>
+    <small class="controls">Einfach irgendwo auf den Bildschirm drücken und halten — deine Zelle schwimmt zum Finger. Rammen greift automatisch an!</small>
   </div>
 </div>
 

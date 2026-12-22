@@ -4,10 +4,10 @@ import './superspore.css';
 /* SuperEvolutionGame — Zellphase (Spore-inspiriert, eigenständig) */
 
 type Diet = 'herbivore' | 'omnivore' | 'carnivore';
-type UpgradeKey = 'speed' | 'jaw' | 'spike' | 'shell' | 'sense' | 'filter';
+type UpgradeKey = 'speed' | 'jaw' | 'claw' | 'spike' | 'shell' | 'sense' | 'filter';
 type FoodKind = 'plant' | 'meat';
 interface Food { entity: pc.Entity; kind: FoodKind; x: number; z: number; phase: number }
-interface Creature { entity: pc.Entity; x: number; z: number; vx: number; vz: number; size: number; hp: number; phase: number; biteCd: number }
+interface Creature { entity: pc.Entity; x: number; z: number; vx: number; vz: number; size: number; hp: number; phase: number; biteCd: number; giant?: boolean }
 interface Particle { entity: pc.Entity; vx: number; vy: number; vz: number; life: number }
 
 const $ = <T extends HTMLElement>(id: string) => document.querySelector<T>('#' + id)!;
@@ -45,7 +45,7 @@ function material(hex: string, em = 0, opacity = 1): pc.StandardMaterial {
   m.update();
   return m;
 }
-function prim(type: 'box' | 'cone' | 'sphere', name: string, parent: pc.Entity, pos: [number, number, number], scale: [number, number, number], mat: pc.StandardMaterial): pc.Entity {
+function prim(type: 'box' | 'cone' | 'sphere' | 'torus' | 'cylinder', name: string, parent: pc.Entity, pos: [number, number, number], scale: [number, number, number], mat: pc.StandardMaterial): pc.Entity {
   const e = new pc.Entity(name);
   e.addComponent('render', { type, material: mat });
   e.setLocalPosition(pos[0], pos[1], pos[2]);
@@ -119,6 +119,12 @@ for (let i = 0; i < 6; i++) {
   t.setEulerAngles(90, 0, 0);
   teeth.push(t);
 }
+const claws: pc.Entity[] = [];
+for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+  const c = cone('Claw', player, [side * (.55 + i * .14), -.1 - i * .08, .62 - i * .1], [.1, .5, .1], boneMat);
+  c.setEulerAngles(72, 0, side * -24);
+  claws.push(c);
+}
 const spikes: pc.Entity[] = [];
 for (let i = 0; i < 12; i++) {
   const a = i / 12 * Math.PI * 2;
@@ -144,12 +150,12 @@ mate.enabled = false;
 sphere('Heart', mate, [0, 1.05, 0], [.22, .22, .22], material('#ff6fae', 1.8));
 
 /* ---------- Zustand ---------- */
-const upgrades: Record<UpgradeKey, number> = { speed: 0, jaw: 0, spike: 0, shell: 0, sense: 0, filter: 0 };
+const upgrades: Record<UpgradeKey, number> = { speed: 0, jaw: 0, claw: 0, spike: 0, shell: 0, sense: 0, filter: 0 };
 let diet: Diet = 'omnivore';
 let px = 0, pz = 0, vx = 0, vz = 0, yaw = 0;
 let health = 100, energy = 80, growth = 0, dna = 3, generation = 1, population = 18;
 let started = false, paused = false, elapsed = 0, noticeTimer = 0, hudTimer = 0, saveTimer = 0;
-let biteCd = 0, invuln = 0, hurtFlash = 0, shake = 0, mateActive = false, mateX = 0, mateZ = 0, heartTimer = 0;
+let ramCd = 0, combo = 0, comboTimer = 0, invuln = 0, hurtFlash = 0, shake = 0, mateActive = false, mateX = 0, mateZ = 0, heartTimer = 0;
 const playerSize = () => clamp(.78 + (generation - 1) * .14 + growth / 420, .78, 1.9);
 const stageName = () => ['URZELLE', 'VIELZELLER', 'LARVE', 'MEERESWESEN', 'FAST AN LAND'][clamp(generation - 1, 0, 4)];
 const dietName = () => diet === 'herbivore' ? '🌿 Pflanzenfresser' : diet === 'carnivore' ? '🦷 Fleischfresser' : '🌀 Allesfresser';
@@ -164,6 +170,7 @@ function refreshParts(): void {
   });
   eyes.forEach(e => { e.enabled = upgrades.sense > 0; const s = .8 + upgrades.sense * .3; e.setLocalScale(s, s, s); });
   teeth.forEach(t => { t.enabled = upgrades.jaw > 0; const s = .7 + upgrades.jaw * .35; t.setLocalScale(.09 * s, .34 * s, .09 * s); });
+  claws.forEach(c => { c.enabled = upgrades.claw > 0; const s = .65 + upgrades.claw * .4; c.setLocalScale(.1 * s, .5 * s, .1 * s); });
   spikes.forEach((s, i) => { s.enabled = upgrades.spike > 0 && i < 4 + upgrades.spike * 4; const k = .7 + upgrades.spike * .3; s.setLocalScale(.13 * k, .55 * k, .13 * k); });
   shellPlates.forEach((p, i) => { p.enabled = upgrades.shell > 0 && i < 4 + upgrades.shell * 3; });
   filterRing.forEach(f => { f.enabled = upgrades.filter > 0; const s = .8 + upgrades.filter * .3; f.setLocalScale(.09 * s, .09 * s, .09 * s); });
@@ -227,6 +234,46 @@ for (let i = 0; i < 9; i++) {
   app.root.addChild(e);
   ambient.push({ entity: e, x: rand(-WORLD, WORLD), z: rand(-WORLD, WORLD), vx: 0, vz: 0, size, hp: 1, phase: rand(0, 6), biteCd: 0 });
 }
+
+/* Tiefen-Gigant: seltener Riesenräuber, fette Belohnung */
+{
+  const e = new pc.Entity('Deep giant');
+  sphere('Body', e, [0, 0, 0], [1.9, 1.35, 2.6], material('#8e2f4f', .5));
+  sphere('Jaw', e, [0, -.6, 1.7], [1.25, .55, 1.2], material('#6e213c', .4));
+  for (const side of [-1, 1]) {
+    sphere('Eye', e, [side * .85, .75, 1.8], [.32, .32, .32], material('#ffe0bd', 1.6));
+    sphere('Pupil', e, [side * .85, .78, 2.05], [.15, .15, .15], pupilMat);
+  }
+  for (let t = 0; t < 7; t++) { const tooth = cone('Fang', e, [(t - 3) * .42, -.25, 2.35], [.15, .65, .15], boneMat); tooth.setEulerAngles(90, 0, 0); }
+  for (let i = 0; i < 6; i++) { const spike = cone('Back spike', e, [0, 1.35, 1.1 - i * .7], [.26, 1, .26], boneMat); spike.setEulerAngles(-18, 0, 0); }
+  const tail = cone('Tail', e, [0, 0, -3.4], [.45, 2.6, .45], material('#8e2f4f', .5));
+  tail.setEulerAngles(-90, 0, 0);
+  app.root.addChild(e);
+  predators.push({ entity: e, x: 24, z: -24, vx: 0, vz: 0, size: 2.4, hp: 130, phase: 1, biteCd: 0, giant: true });
+}
+/* Goldene Nährstoffkugel: selten, kurz da, +2 DNA */
+const goldFood = new pc.Entity('Golden nutrient');
+sphere('Gold core', goldFood, [0, 0, 0], [.42, .42, .42], material('#ffd94d', 2.6));
+const goldRing = prim('torus', 'Gold ring', goldFood, [0, 0, 0], [.75, .75, .75], material('#fff3b0', 2));
+goldRing.setEulerAngles(90, 0, 0);
+app.root.addChild(goldFood);
+goldFood.enabled = false;
+let goldActive = false, goldX = 0, goldZ = 0, goldTimer = 18, goldLife = 0;
+/* Strömungen: schieben dich (und Futter) in eine Richtung */
+interface Current { x: number; z: number; r: number; dx: number; dz: number; ring: pc.Entity }
+const currents: Current[] = [];
+for (let i = 0; i < 3; i++) {
+  const a = rand(0, Math.PI * 2), x = rand(-20, 20), z = rand(-20, 20);
+  const ring = prim('torus', 'Current ring', app.root, [x, -4.4, z], [5.5, 5.5, 5.5], material('#4dd8ff', 1, .3));
+  ring.setEulerAngles(90, 0, 0);
+  for (let k = 0; k < 3; k++) {
+    const arrow = cone('Current arrow', app.root, [x + Math.cos(a) * (k - 1) * 2.4, -4.2, z + Math.sin(a) * (k - 1) * 2.4], [.4, 1.4, .4], material('#4dd8ff', 1.4, .55));
+    const q = new pc.Quat().setFromAxisAngle(new pc.Vec3(Math.sin(a), 0, -Math.cos(a)), 90);
+    arrow.setLocalRotation(q);
+  }
+  currents.push({ x, z, r: 6.5, dx: Math.cos(a), dz: Math.sin(a), ring });
+}
+let currentHintShown = false;
 
 /* ---------- Partikel & Sound ---------- */
 const particles: Particle[] = [];
@@ -320,6 +367,7 @@ function load(): boolean {
 
 /* ---------- Fressen, Wachstum, Schaden ---------- */
 function gainGrowth(base: number, kind: FoodKind | 'prey'): void {
+  base *= 1 + Math.min(combo, 10) * .1;
   let mult = 1;
   if (diet === 'herbivore') mult = kind === 'plant' ? 2 : .45;
   if (diet === 'carnivore') mult = kind === 'plant' ? .45 : 2;
@@ -331,7 +379,13 @@ function gainGrowth(base: number, kind: FoodKind | 'prey'): void {
 function maybeDna(chance: number): void {
   if (Math.random() < chance) { dna++; say('🧬 DNA-Fragment gefunden · +1 DNA (jetzt ' + dna + ')'); tone(990, .15, 'triangle'); }
 }
+function bumpCombo(): void {
+  combo++; comboTimer = 4;
+  $('combo').classList.toggle('hidden', combo < 3);
+  $('combo-n').textContent = String(combo);
+}
 function eatFood(f: Food): void {
+  bumpCombo();
   burst(f.x, f.z, 7, 1.8);
   energy = clamp(energy + (f.kind === 'plant' ? 10 : 14), 0, 100);
   health = clamp(health + 2, 0, 100);
@@ -342,6 +396,7 @@ function eatFood(f: Food): void {
   updateHud();
 }
 function eatPrey(p: Creature): void {
+  bumpCombo();
   burst(p.x, p.z, 14, 2.6);
   energy = clamp(energy + 18, 0, 100);
   health = clamp(health + 5, 0, 100);
@@ -370,29 +425,32 @@ function hurtPlayer(amount: number, fromX: number, fromZ: number): void {
   }
   updateHud();
 }
-function bite(): void {
-  if (!started || paused || biteCd > 0) return;
-  biteCd = .45;
-  vx += Math.sin(yaw) * 3.2; vz += Math.cos(yaw) * 3.2;
-  tone(220, .08, 'square', .03);
-  const reach = 2.1 + playerSize() + upgrades.jaw * .3;
-  let best: Creature | null = null, bestD = reach, isPred = false;
-  for (const p of prey) { const d = Math.hypot(p.x - px, p.z - pz); if (d < bestD) { best = p; bestD = d; isPred = false; } }
-  for (const p of predators) { const d = Math.hypot(p.x - px, p.z - pz); if (d < bestD) { best = p; bestD = d; isPred = true; } }
-  if (!best) return;
-  if (!isPred) { eatPrey(best); return; }
-  best.hp -= 7 + upgrades.jaw * 6;
-  const d = Math.hypot(best.x - px, best.z - pz) || 1;
-  best.vx += (best.x - px) / d * 6; best.vz += (best.z - pz) / d * 6;
-  burst(best.x, best.z, 12, 2.6);
-  if (best.hp <= 0) {
-    say('🏆 Räuber besiegt! +3 DNA, Fleisch für alle!');
-    dna += 3; gainGrowth(12, 'meat'); energy = clamp(energy + 20, 0, 100);
-    for (let i = 0; i < 4; i++) { const f = foods[28 + i]; f.x = clamp(best.x + rand(-2, 2), -WORLD, WORLD); f.z = clamp(best.z + rand(-2, 2), -WORLD, WORLD); }
-    best.hp = 34 + generation * 6;
-    best.x = rand(-WORLD, WORLD); best.z = rand(-WORLD, WORLD);
+const weaponPower = () => upgrades.jaw * 5 + upgrades.claw * 6 + upgrades.spike * 4;
+function ramPredator(pred: Creature, speedNow: number): void {
+  if (ramCd > 0) return;
+  ramCd = .65;
+  const dmg = Math.round(4 + speedNow * 1.3 + weaponPower());
+  pred.hp -= dmg;
+  const d = Math.hypot(pred.x - px, pred.z - pz) || 1;
+  pred.vx += (pred.x - px) / d * (5 + upgrades.claw * 1.5);
+  pred.vz += (pred.z - pz) / d * (5 + upgrades.claw * 1.5);
+  vx *= .35; vz *= .35;
+  invuln = Math.max(invuln, .55);
+  burst(pred.x, pred.z, 14, 3);
+  tone(180, .14, 'sawtooth', .05);
+  if (pred.hp <= 0) {
+    const reward = pred.giant ? 8 : 3;
+    say(pred.giant ? '🏆 TIEFEN-GIGANT BESIEGT! +' + reward + ' DNA!' : '🏆 Räuber gerammt & besiegt! +' + reward + ' DNA!');
+    dna += reward; gainGrowth(pred.giant ? 25 : 12, 'meat'); energy = clamp(energy + 25, 0, 100);
+    for (let i = 0; i < 4; i++) { const f = foods[28 + i]; f.x = clamp(pred.x + rand(-2.5, 2.5), -WORLD, WORLD); f.z = clamp(pred.z + rand(-2.5, 2.5), -WORLD, WORLD); }
+    pred.hp = pred.giant ? 130 + generation * 25 : 34 + generation * 6;
+    pred.x = rand(-WORLD, WORLD); pred.z = rand(-WORLD, WORLD);
+    if (Math.hypot(pred.x - px, pred.z - pz) < 18) pred.x = clamp(px + (pred.x > px ? 24 : -24), -WORLD, WORLD);
     tone(520, .2, 'triangle', .06); setTimeout(() => tone(780, .25, 'triangle', .06), 150);
-  } else say('🦷 Biss trifft! Räuber-Gesundheit: ' + Math.ceil(best.hp));
+  } else {
+    const icon = upgrades.claw > 0 ? '🐾' : upgrades.jaw > 0 ? '🦷' : upgrades.spike > 0 ? '🦔' : '💥';
+    say(icon + ' Rammtreffer −' + dmg + '! ' + (pred.giant ? 'Gigant' : 'Räuber') + '-Gesundheit: ' + Math.ceil(pred.hp));
+  }
   updateHud();
 }
 function nextGeneration(): void {
@@ -412,40 +470,22 @@ function nextGeneration(): void {
 
 /* ---------- Eingaben ---------- */
 const keys: Record<string, boolean> = {};
-let joyX = 0, joyZ = 0, joyPointer: number | null = null;
-let mouseSteer = false, mouseX = 0, mouseY = 0, touchBoost = false;
+/* Instinkt-Steuerung: irgendwo drücken & halten — Zelle schwimmt zum Finger.
+   Weiter weg vom Bildschirmzentrum = schneller, ganz außen = Schub. */
+let pointerId: number | null = null, pointerX = 0, pointerY = 0;
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-  if (e.key === ' ') bite();
   if (e.key.toLowerCase() === 'e') $('mutations').classList.toggle('hidden');
   if (e.key.toLowerCase() === 'p' || e.key === 'Escape') togglePause();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joyX = 0; joyZ = 0; mouseSteer = false; touchBoost = false; });
-canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') { mouseSteer = true; mouseX = e.clientX; mouseY = e.clientY; }
-});
-canvas.addEventListener('pointermove', e => { if (mouseSteer) { mouseX = e.clientX; mouseY = e.clientY; } });
-window.addEventListener('pointerup', () => { mouseSteer = false; });
-const joystick = $('joystick'), stick = $('stick');
-function setJoy(e: PointerEvent): void {
-  const r = joystick.getBoundingClientRect();
-  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  const max = 40, d = Math.hypot(dx, dy) || 1;
-  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
-  joyX = dx / max; joyZ = dy / max;
-  stick.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-}
-joystick.addEventListener('pointerdown', e => { joyPointer = e.pointerId; joystick.setPointerCapture(e.pointerId); setJoy(e); });
-joystick.addEventListener('pointermove', e => { if (joyPointer === e.pointerId) setJoy(e); });
-const releaseJoy = (e: PointerEvent) => { if (joyPointer === e.pointerId) { joyPointer = null; joyX = 0; joyZ = 0; stick.style.transform = 'translate(0,0)'; } };
-joystick.addEventListener('pointerup', releaseJoy);
-joystick.addEventListener('pointercancel', releaseJoy);
-$('bite').addEventListener('pointerdown', e => { e.preventDefault(); bite(); });
-$('boost').addEventListener('pointerdown', e => { e.preventDefault(); touchBoost = true; });
-$('boost').addEventListener('pointerup', () => { touchBoost = false; });
-$('boost').addEventListener('pointercancel', () => { touchBoost = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pointerId = null; });
+canvas.addEventListener('pointerdown', e => { pointerId = e.pointerId; pointerX = e.clientX; pointerY = e.clientY; });
+window.addEventListener('pointermove', e => { if (pointerId === e.pointerId) { pointerX = e.clientX; pointerY = e.clientY; } });
+const endPointer = (e: PointerEvent) => { if (pointerId === e.pointerId) pointerId = null; };
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
 
 function togglePause(): void {
   if (!started) return;
@@ -478,7 +518,8 @@ document.querySelectorAll<HTMLButtonElement>('.mutation').forEach(button => {
     burst(px, pz, 18, 2.8);
     const names: Record<UpgradeKey, string> = {
       speed: '⚡ Geißel gewachsen — du schwimmst schneller!',
-      jaw: '🦷 Kiefer gewachsen — Biss wird stärker!',
+      jaw: '🦷 Kiefer gewachsen — Rammen beißt jetzt zu!',
+      claw: '🐾 Krallen gewachsen — Rammen reißt Wunden!',
       spike: '🦔 Stacheln gewachsen — Räuber verletzen sich!',
       shell: '⬡ Schutzmembran dicker — weniger Schaden!',
       sense: '👁 Augen gewachsen — Futter wird angezogen!',
@@ -527,7 +568,8 @@ function drawRadar(): void {
   };
   for (const f of foods) if (Math.hypot(f.x - px, f.z - pz) < WORLD) dot(f.x, f.z, f.kind === 'plant' ? 'rgba(164,255,121,.75)' : 'rgba(255,122,107,.85)', 2);
   for (const p of prey) dot(p.x, p.z, '#ffd97a', 2.6);
-  for (const p of predators) dot(p.x, p.z, '#ff4d6d', 3.6);
+  for (const p of predators) dot(p.x, p.z, p.giant ? '#ff2e88' : '#ff4d6d', p.giant ? 5.5 : 3.6);
+  if (goldActive) dot(goldX, goldZ, '#ffd94d', 4.5);
   if (mateActive) dot(mateX, mateZ, '#ff9ed2', 4.4);
   dot(px, pz, '#ffffff', 3.4);
   rctx.restore();
@@ -564,29 +606,44 @@ app.on('update', (dt: number) => {
     return;
   }
 
-  biteCd = Math.max(0, biteCd - step);
+  ramCd = Math.max(0, ramCd - step);
+  if (comboTimer > 0) { comboTimer -= step; if (comboTimer <= 0) { combo = 0; $('combo').classList.add('hidden'); } }
   invuln = Math.max(0, invuln - step);
   hurtFlash = Math.max(0, hurtFlash - step);
   shake = Math.max(0, shake - step * 1.6);
   playerMat.emissiveIntensity = hurtFlash > 0 ? 2.2 : .55;
 
-  /* Steuerung */
-  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joyX;
-  let iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + joyZ;
-  if (mouseSteer) {
-    const dx = mouseX - window.innerWidth / 2, dy = mouseY - window.innerHeight / 2;
-    if (Math.hypot(dx, dy) > 36) { ix = dx / 160; iz = dy / 160; }
+  /* Instinkt-Steuerung: Finger/Maus irgendwo halten, Zelle schwimmt dorthin.
+     Abstand vom Zentrum = Tempo, ganz außen = Schub. WASD geht auch. */
+  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  let pointerBoost = false;
+  if (pointerId !== null) {
+    const range = Math.min(window.innerWidth, window.innerHeight) / 2;
+    ix = (pointerX - window.innerWidth / 2) / range;
+    iz = (pointerY - window.innerHeight / 2) / range;
+    const mag = Math.hypot(ix, iz);
+    if (mag < .07) { ix = 0; iz = 0; }
+    else if (mag > 1) { ix /= mag; iz /= mag; }
+    pointerBoost = mag > .82;
   }
-  const len = Math.hypot(ix, iz);
-  if (len > 1) { ix /= len; iz /= len; }
-  const moving = Math.hypot(ix, iz) > .12;
-  const boosting = (keys.shift || touchBoost) && energy > 2 && moving;
-  const speed = (5 + upgrades.speed * 1.25) * (boosting ? 1.75 : 1) * (energy <= 0 ? .55 : 1);
+  const inputMag = Math.hypot(ix, iz);
+  const moving = inputMag > .1;
+  const boosting = (keys.shift || keys[' '] || pointerBoost) && energy > 2 && moving;
+  const speed = (5 + upgrades.speed * 1.25) * (boosting ? 1.8 : .45 + inputMag * .55) * (energy <= 0 ? .55 : 1);
   vx += (ix * speed - vx) * Math.min(1, step * 4.2);
   vz += (iz * speed - vz) * Math.min(1, step * 4.2);
+  for (const c of currents) {
+    c.ring.setEulerAngles(90, 0, elapsed * 24);
+    if (Math.hypot(px - c.x, pz - c.z) < c.r) {
+      vx += c.dx * step * 7; vz += c.dz * step * 7;
+      if (!currentHintShown) { currentHintShown = true; say('🌊 Strömung! Sie schiebt dich — nutze sie für Tempo & Rammangriffe.'); }
+    }
+  }
   px = clamp(px + vx * step, -WORLD, WORLD);
   pz = clamp(pz + vz * step, -WORLD, WORLD);
-  if (Math.hypot(vx, vz) > .4) {
+  const speedNow = Math.hypot(vx, vz);
+  if (speedNow > .4) {
     const targetYaw = Math.atan2(vx, vz);
     let diff = targetYaw - yaw;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -627,8 +684,37 @@ app.on('update', (dt: number) => {
     if (d < eatReach) eatFood(f);
   }
 
+  /* Goldene Nährstoffkugel */
+  if (!goldActive) {
+    goldTimer -= step;
+    if (goldTimer <= 0) {
+      goldActive = true; goldLife = 14;
+      goldX = clamp(px + rand(-18, 18), -WORLD, WORLD);
+      goldZ = clamp(pz + rand(-18, 18), -WORLD, WORLD);
+      goldFood.enabled = true;
+      say('✨ Goldene Nährstoffkugel erschienen! Gelber Punkt auf dem Radar — schnell hin!');
+      tone(1174, .2, 'triangle', .05);
+    }
+  } else {
+    goldLife -= step;
+    goldFood.setPosition(goldX, -1.3 + Math.sin(elapsed * 3.2) * .25, goldZ);
+    goldFood.setEulerAngles(0, elapsed * 90, 0);
+    if (Math.hypot(px - goldX, pz - goldZ) < eatReach + .4) {
+      goldActive = false; goldFood.enabled = false; goldTimer = rand(24, 40);
+      dna += 2; energy = clamp(energy + 30, 0, 100); health = clamp(health + 10, 0, 100);
+      bumpCombo(); gainGrowth(12, 'plant');
+      burst(goldX, goldZ, 26, 3.4);
+      say('✨ Goldkugel gefressen! +2 DNA, viel Wachstum!');
+      tone(880, .18, 'triangle', .06); setTimeout(() => tone(1318, .25, 'triangle', .06), 130);
+      updateHud();
+    } else if (goldLife <= 0) {
+      goldActive = false; goldFood.enabled = false; goldTimer = rand(24, 40);
+      say('✨ Die Goldkugel ist verblasst …');
+    }
+  }
+
   /* Beute: wandert, flieht, wird gefressen wenn du groß/Stark genug bist */
-  const canEat = (p: Creature) => size + upgrades.jaw * .22 >= p.size + .18;
+  const canEat = (p: Creature) => size + upgrades.jaw * .22 + upgrades.claw * .15 >= p.size + .18;
   for (const p of prey) {
     const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz) || 1;
     let ax = Math.sin(elapsed * .7 + p.phase) * 1.1, az = Math.cos(elapsed * .6 + p.phase) * 1.1;
@@ -639,7 +725,7 @@ app.on('update', (dt: number) => {
     p.z = clamp(p.z + p.vz * step, -WORLD, WORLD);
     p.entity.setPosition(p.x, -1.45 + Math.sin(elapsed * 2.6 + p.phase) * .16, p.z);
     if (Math.hypot(p.vx, p.vz) > .2) p.entity.setEulerAngles(0, Math.atan2(p.vx, p.vz) * 180 / Math.PI, 0);
-    if (d < eatReach + p.size && canEat(p)) eatPrey(p);
+    if (d < eatReach + p.size && (canEat(p) || speedNow > 2.6 || weaponPower() > 0)) eatPrey(p);
   }
   for (const p of ambient) {
     p.x = clamp(p.x + Math.sin(elapsed * .35 + p.phase) * step * .8, -WORLD, WORLD);
@@ -652,23 +738,29 @@ app.on('update', (dt: number) => {
     p.biteCd = Math.max(0, p.biteCd - step);
     const dx = px - p.x, dz = pz - p.z, d = Math.hypot(dx, dz) || 1;
     let ax = Math.sin(elapsed * .5 + p.phase) * 1.2, az = Math.cos(elapsed * .45 + p.phase) * 1.2;
-    if (d < 14) { const chase = d < 6 ? 3.1 : 2; ax = dx / d * chase; az = dz / d * chase; }
+    if (d < (p.giant ? 17 : 14)) { const chase = p.giant ? 2.1 : d < 6 ? 3.1 : 2; ax = dx / d * chase; az = dz / d * chase; }
     p.vx += (ax - p.vx) * Math.min(1, step * 1.8);
     p.vz += (az - p.vz) * Math.min(1, step * 1.8);
     p.x = clamp(p.x + p.vx * step, -WORLD, WORLD);
     p.z = clamp(p.z + p.vz * step, -WORLD, WORLD);
     p.entity.setPosition(p.x, -1.5 + Math.sin(elapsed * 2.1 + p.phase) * .17, p.z);
     if (Math.hypot(p.vx, p.vz) > .2) p.entity.setEulerAngles(0, Math.atan2(p.vx, p.vz) * 180 / Math.PI, 0);
-    if (d < 1.45 * size + .55 && p.biteCd <= 0) {
-      p.biteCd = 1.15;
-      if (upgrades.spike > 0) {
-        p.hp -= upgrades.spike * 5;
-        p.vx -= dx / d * 5; p.vz -= dz / d * 5;
-        burst(p.x, p.z, 8, 2.2);
-        say('🦔 Räuber hat sich an deinen Stacheln verletzt!');
-        if (p.hp <= 0) { dna += 2; say('🏆 Räuber an deinen Stacheln gestorben! +2 DNA'); p.hp = 34 + generation * 6; p.x = rand(-WORLD, WORLD); p.z = rand(-WORLD, WORLD); }
+    const touchDist = (p.giant ? 2.6 : 1.45) * size + .55;
+    if (d < touchDist) {
+      const toward = speedNow > .5 ? (vx * -dx + vz * -dz) / (speedNow * d) : 0;
+      if (speedNow > 2.3 && toward > .25) {
+        ramPredator(p, speedNow);
+      } else if (p.biteCd <= 0) {
+        p.biteCd = 1.15;
+        if (upgrades.spike > 0) {
+          p.hp -= upgrades.spike * 5;
+          p.vx -= dx / d * 5; p.vz -= dz / d * 5;
+          burst(p.x, p.z, 8, 2.2);
+          say('🦔 Räuber hat sich an deinen Stacheln verletzt!');
+          if (p.hp <= 0) { dna += 2; say('🏆 Räuber an deinen Stacheln gestorben! +2 DNA'); p.hp = p.giant ? 130 + generation * 25 : 34 + generation * 6; p.x = rand(-WORLD, WORLD); p.z = rand(-WORLD, WORLD); }
+        }
+        hurtPlayer((p.giant ? 20 : 11) + generation, p.x, p.z);
       }
-      hurtPlayer(11 + generation, p.x, p.z);
     }
   }
 
