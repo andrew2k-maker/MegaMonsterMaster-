@@ -1,54 +1,724 @@
 import * as pc from 'playcanvas';
 import './superspore.css';
 
-const canvas=document.querySelector<HTMLCanvasElement>('#spore-canvas')!;
-const app=new pc.Application(canvas,{graphicsDeviceOptions:{antialias:true,alpha:false}});
-app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);app.setCanvasResolution(pc.RESOLUTION_AUTO);
-app.scene.ambientLight=new pc.Color(.25,.48,.56);
-const camera=new pc.Entity('Abyss camera');camera.addComponent('camera',{clearColor:new pc.Color(.012,.075,.12),fov:48,farClip:180});app.root.addChild(camera);
-const key=new pc.Entity('Sun shafts');key.addComponent('light',{type:'directional',color:new pc.Color(.36,.85,.85),intensity:1.7,castShadows:true,shadowResolution:1024});key.setEulerAngles(48,25,0);app.root.addChild(key);
-const fill=new pc.Entity('Deep blue fill');fill.addComponent('light',{type:'omni',color:new pc.Color(.05,.4,.55),intensity:2.1,range:65});fill.setPosition(-10,8,4);app.root.addChild(fill);
-function material(hex:string,em=0,opacity=1){const n=parseInt(hex.slice(1),16),m=new pc.StandardMaterial();m.diffuse=new pc.Color(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);m.emissive=m.diffuse.clone();m.emissiveIntensity=em;m.opacity=opacity;if(opacity<1){m.blendType=pc.BLEND_NORMAL;m.depthWrite=false;}m.gloss=.75;m.update();return m;}
-const floorMat=material('#0b5360'),sandMat=material('#176c70'),plantMat=material('#167d69',.25),glowMat=material('#63f4d8',2),foodMat=material('#a4ff79',2),predMat=material('#d95765',.4),playerMat=material('#37c9c4',.5),nucleusMat=material('#c5fff0',1.2),darkMat=material('#07334b');
-function sphere(name:string,parent:pc.Entity,pos:[number,number,number],scale:[number,number,number],mat:pc.StandardMaterial){const e=new pc.Entity(name);e.addComponent('render',{type:'sphere',material:mat});e.setLocalPosition(...pos);e.setLocalScale(...scale);parent.addChild(e);return e;}
-function box(name:string,parent:pc.Entity,pos:[number,number,number],scale:[number,number,number],mat:pc.StandardMaterial){const e=new pc.Entity(name);e.addComponent('render',{type:'box',material:mat});e.setLocalPosition(...pos);e.setLocalScale(...scale);parent.addChild(e);return e;}
-const seabed=box('Distant seabed',app.root,[0,-5.7,0],[90,1,90],floorMat);
-for(let i=0;i<55;i++){const x=(Math.random()-.5)*72,z=(Math.random()-.5)*72;const h=1+Math.random()*3;const stem=sphere('Kelp',app.root,[x,-4.7+h*.35,z],[.12+Math.random()*.12,h,.12+Math.random()*.12],plantMat);stem.setEulerAngles(0,0,(Math.random()-.5)*18);sphere('Kelp crown',app.root,[x,-4.7+h,z],[.45,.3,.45],glowMat);}
-for(let i=0;i<90;i++){const x=(Math.random()-.5)*75,y=-1+Math.random()*17,z=(Math.random()-.5)*75;const p=sphere('Suspended plankton',app.root,[x,y,z],[.025,.025,.025],glowMat);p.enabled=Math.random()>.15;}
-const player=new pc.Entity('Your primordial cell');app.root.addChild(player);const membrane=sphere('Cell membrane',player,[0,0,0],[.8,.72,.8],playerMat);sphere('Nucleus',player,[.12,.08,.08],[.34,.34,.34],nucleusMat);sphere('Vacuole',player,[-.34,-.16,.25],[.16,.13,.16],material('#8affd5',.8));
-const cilia:pc.Entity[]=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;const c=sphere('Cilium',player,[Math.cos(a)*.78,Math.sin(a)*.2,Math.sin(a)*.78],[.12,.12,.38],glowMat);c.setEulerAngles(Math.sin(a)*35,0,Math.cos(a)*35);cilia.push(c);}
-let px=0,pz=0,vx=0,vz=0,mass=42,energy=78,dna=0,generation=1,population=18,paused=false,elapsed=0,noticeTimer=0,boostCooldown=0,hudTimer=0,nutrientCount=0;
-const upgrades={speed:0,sense:0,shell:0};const foods:pc.Entity[]=[];const predators:{entity:pc.Entity,x:number,z:number,phase:number}[]=[];
-for(let i=0;i<42;i++){const x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;foods.push(sphere('Nutrient',app.root,[x,-1.7+Math.random()*2,z],[.18,.18,.18],foodMat));}
-for(let i=0;i<5;i++){const x=(Math.random()-.5)*42,z=(Math.random()-.5)*42;const p=new pc.Entity('Predatory microorganism');app.root.addChild(p);sphere('Predator body',p,[0,0,0],[.8,.55,1.05],predMat);sphere('Predator eye',p,[0,.25,.72],[.18,.18,.18],material('#ffe0bd',1));predators.push({entity:p,x,z,phase:Math.random()*6});}
-const keys:Record<string,boolean>={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-function say(message:string){const n=document.querySelector<HTMLElement>('#notice')!;n.textContent=message;n.classList.add('show');noticeTimer=2.2;}
-function updateHud(){document.querySelector('#mass')!.textContent=Math.floor(mass)+'%';document.querySelector<HTMLElement>('#mass-bar')!.style.width=Math.min(100,mass)+'%';document.querySelector('#energy')!.textContent=Math.floor(energy)+'%';document.querySelector<HTMLElement>('#energy-bar')!.style.width=energy+'%';document.querySelector('#dna')!.textContent=String(dna);document.querySelector('#generation')!.textContent=String(generation);for(const k of ['speed','sense','shell'] as const)document.querySelector('#'+k+'-level')!.textContent=upgrades[k]+'/3';}
-function collect(index:number){const f=foods[index];const pos=f.getPosition();f.setPosition((Math.random()-.5)*50,-2+Math.random()*3,(Math.random()-.5)*50);mass=Math.min(100,mass+5);energy=Math.min(100,energy+12);nutrientCount++;if(nutrientCount%4===0){dna++;say('DNA-Fragment entdeckt · +1 DNA');}if(mass>=100){mass=100;say('Biomasse vollständig – Zellteilung möglich!');}else if(Math.random()<.32)say('Nährstoff aufgenommen · +5 Biomasse');updateHud();}
-function divide(){if(mass<100)return;generation++;mass=48;energy=85;population+=Math.floor(4+Math.random()*5);dna+=2;player.setLocalScale(1.05,1.05,1.05);say('ZELLTEILUNG! Generation '+generation+' · +2 DNA · Population wächst');updateHud();}
-document.querySelectorAll<HTMLButtonElement>('.mutation').forEach(button=>button.addEventListener('click',()=>{const k=button.dataset.mutation as keyof typeof upgrades;if(dna<1){say('Noch nicht genug DNA. Sammle weitere Nährstoffe und entwickle dich.');return;}if(upgrades[k]>=3){say('Diese Mutation ist bereits maximiert.');return;}dna--;upgrades[k]++;if(k==='speed'){cilia.forEach(c=>c.setLocalScale(.12,.12,.38+upgrades.speed*.12));say('Geißel verstärkt – sichtbar längere Schwimmfortsätze.');}
-if(k==='sense'){for(let i=0;i<4;i++){const a=i*Math.PI/2;sphere('Sensorleuchte',player,[Math.cos(a)*1.02,.08,Math.sin(a)*1.02],[.11,.11,.11],foodMat);}say('Sensoren verbessert – Nährstoffe werden früher erkannt.');}
-if(k==='shell'){const armor=material('#a9d8d2',.45);for(let i=0;i<8;i++){const a=i*Math.PI/4;const plate=sphere('Schutzplättchen',player,[Math.cos(a)*.67,Math.sin(a)*.28,Math.sin(a)*.67],[.2,.2,.3],armor);plate.setEulerAngles(Math.sin(a)*35,0,Math.cos(a)*35);}say('Schutzmembran verstärkt – neue Panzerplatten wachsen.');}updateHud();}));
+/* SuperEvolutionGame — Zellphase (Spore-inspiriert, eigenständig) */
 
-document.querySelector('#evolve')!.addEventListener('click',()=>document.querySelector('#mutations')!.classList.toggle('hidden'));
-document.querySelector('#close-mutations')!.addEventListener('click',()=>document.querySelector('#mutations')!.classList.add('hidden'));
-document.querySelector('#pause')!.addEventListener('click',()=>{paused=!paused;document.querySelector('#pause')!.textContent=paused?'▶':'Ⅱ';});
-const joystick=document.querySelector<HTMLElement>('#joystick')!,stick=document.querySelector<HTMLElement>('#stick')!;
-let joyX=0,joyZ=0,joyPointer:number|null=null;let touchStartX=0,touchStartY=0;
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){joyPointer=e.pointerId;touchStartX=e.clientX;touchStartY=e.clientY;canvas.setPointerCapture(e.pointerId);}});
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&joyPointer===e.pointerId){joyX=Math.max(-1,Math.min(1,(e.clientX-touchStartX)/55));joyZ=Math.max(-1,Math.min(1,(e.clientY-touchStartY)/55));}});
-const stopCanvasTouch=(e:PointerEvent)=>{if(joyPointer===e.pointerId){joyPointer=null;joyX=0;joyZ=0;}};canvas.addEventListener('pointerup',stopCanvasTouch);canvas.addEventListener('pointercancel',stopCanvasTouch);
-function setJoy(e:PointerEvent){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=38,d=Math.hypot(dx,dy)||1;if(d>max){dx=dx/d*max;dy=dy/d*max;}joyX=dx/max;joyZ=dy/max;stick.style.transform='translate('+dx+'px,'+dy+'px)';}
-joystick.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);setJoy(e);});
-joystick.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)setJoy(e);});
-function releaseJoy(e:PointerEvent){if(joyPointer===e.pointerId){joyPointer=null;joyX=0;joyZ=0;stick.style.transform='translate(0,0)';}}
-joystick.addEventListener('pointerup',releaseJoy);joystick.addEventListener('pointercancel',releaseJoy);
-document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='e'){document.querySelector('#mutations')!.classList.toggle('hidden');}if(e.key==='Escape'){document.querySelector('#mutations')!.classList.add('hidden');paused=!paused;}});
-document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joyX=0;joyZ=0;});
-const target=new pc.Vec3(0,0,0);let camX=0,camZ=0;
-app.on('update',(dt:number)=>{if(paused)return;const step=Math.min(dt,.04);elapsed+=step;boostCooldown=Math.max(0,boostCooldown-step);let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX,iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joyZ;const len=Math.hypot(ix,iz)||1;ix/=len;iz/=len;const boost=keys.shift&&boostCooldown===0&&energy>12?1.8:1;if(boost>1){energy-=12;boostCooldown=1.4;}const speed=5.1+upgrades.speed*1.35;vx+=(ix*speed*boost-vx)*Math.min(1,step*4.5);vz+=(iz*speed*boost-vz)*Math.min(1,step*4.5);px=Math.max(-27,Math.min(27,px+vx*step));pz=Math.max(-27,Math.min(27,pz+vz*step));player.setPosition(px,-1.3+Math.sin(elapsed*2.2)*.12,pz);if(Math.hypot(vx,vz)>.1)player.setEulerAngles(0,Math.atan2(vx,vz)*180/Math.PI,0);player.setLocalScale(1+Math.sin(elapsed*4)*.025,1+Math.sin(elapsed*4)*.025,1+Math.sin(elapsed*4)*.025);cilia.forEach((c,i)=>c.setLocalPosition(Math.cos(i*Math.PI/4)*(.78+Math.sin(elapsed*8+i)*.08),Math.sin(elapsed*5+i)*.12,Math.sin(i*Math.PI/4)*(.78+Math.sin(elapsed*8+i)*.08)));
-foods.forEach((f,i)=>{const p=f.getPosition();if(Math.hypot(p.x-px,p.z-pz)<1.15+upgrades.sense*.45){collect(i);}});predators.forEach(p=>{const dx=px-p.x,dz=pz-p.z,d=Math.hypot(dx,dz);if(d<12){p.x+=(dx/(d||1))*step*(d<5?2.8:1.2);p.z+=(dz/(d||1))*step*(d<5?2.8:1.2);}else{p.x+=Math.sin(elapsed*.6+p.phase)*step*.6;p.z+=Math.cos(elapsed*.5+p.phase)*step*.6;}p.x=Math.max(-29,Math.min(29,p.x));p.z=Math.max(-29,Math.min(29,p.z));p.entity.setPosition(p.x,-1.7+Math.sin(elapsed*2+p.phase)*.18,p.z);p.entity.lookAt(px,-1.3,pz);if(d<1.55){const damage=Math.max(2,8-upgrades.shell*2);mass=Math.max(5,mass-damage);energy=Math.max(0,energy-8);say('RÄUBERANGRIFF! Membran beschädigt.');updateHud();p.x-=dx*.5;p.z-=dz*.5;}});
-energy=Math.max(0,Math.min(100,energy+step*(.10-Math.hypot(vx,vz)*.018)));hudTimer+=step;if(hudTimer>=.2){updateHud();hudTimer=0;}if(elapsed>0&&Math.floor(elapsed)%12===0&&Math.floor(elapsed-step)!==Math.floor(elapsed)){mass=Math.max(5,mass-1);updateHud();}if(mass>=100)divide();camX+=(px-camX)*Math.min(1,step*2.4);camZ+=(pz-camZ)*Math.min(1,step*2.4);camera.setPosition(camX+0,camZ*0+12,camZ+19);camera.lookAt(camX,-1.5,camZ);if(noticeTimer>0){noticeTimer-=step;if(noticeTimer<=0)document.querySelector('#notice')!.classList.remove('show');}});
-app.on('resize',()=>{camera.camera!.aspectRatio=canvas.clientWidth/canvas.clientHeight;});
-updateHud();app.start();
+type Diet = 'herbivore' | 'omnivore' | 'carnivore';
+type UpgradeKey = 'speed' | 'jaw' | 'spike' | 'shell' | 'sense' | 'filter';
+type FoodKind = 'plant' | 'meat';
+interface Food { entity: pc.Entity; kind: FoodKind; x: number; z: number; phase: number }
+interface Creature { entity: pc.Entity; x: number; z: number; vx: number; vz: number; size: number; hp: number; phase: number; biteCd: number }
+interface Particle { entity: pc.Entity; vx: number; vy: number; vz: number; life: number }
+
+const $ = <T extends HTMLElement>(id: string) => document.querySelector<T>('#' + id)!;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const WORLD = 32;
+
+const canvas = $<HTMLCanvasElement>('spore-canvas');
+const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false } });
+app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+app.setCanvasResolution(pc.RESOLUTION_AUTO);
+app.scene.ambientLight = new pc.Color(.28, .5, .58);
+
+const camera = new pc.Entity('Camera');
+camera.addComponent('camera', { clearColor: new pc.Color(.012, .075, .12), fov: 48, farClip: 200 });
+app.root.addChild(camera);
+const sun = new pc.Entity('Sun');
+sun.addComponent('light', { type: 'directional', color: new pc.Color(.45, .9, .88), intensity: 1.8, castShadows: true, shadowResolution: 1024 });
+sun.setEulerAngles(48, 25, 0);
+app.root.addChild(sun);
+const fill = new pc.Entity('Fill');
+fill.addComponent('light', { type: 'omni', color: new pc.Color(.08, .45, .6), intensity: 2.2, range: 70 });
+fill.setPosition(-10, 9, 4);
+app.root.addChild(fill);
+
+function material(hex: string, em = 0, opacity = 1): pc.StandardMaterial {
+  const n = parseInt(hex.slice(1), 16);
+  const m = new pc.StandardMaterial();
+  m.diffuse = new pc.Color(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+  m.emissive = m.diffuse.clone();
+  m.emissiveIntensity = em;
+  m.opacity = opacity;
+  if (opacity < 1) { m.blendType = pc.BLEND_NORMAL; m.depthWrite = false; }
+  m.gloss = .8;
+  m.update();
+  return m;
+}
+function prim(type: 'box' | 'cone' | 'sphere', name: string, parent: pc.Entity, pos: [number, number, number], scale: [number, number, number], mat: pc.StandardMaterial): pc.Entity {
+  const e = new pc.Entity(name);
+  e.addComponent('render', { type, material: mat });
+  e.setLocalPosition(pos[0], pos[1], pos[2]);
+  e.setLocalScale(scale[0], scale[1], scale[2]);
+  parent.addChild(e);
+  return e;
+}
+const sphere = (n: string, p: pc.Entity, pos: [number, number, number], s: [number, number, number], m: pc.StandardMaterial) => prim('sphere', n, p, pos, s, m);
+const cone = (n: string, p: pc.Entity, pos: [number, number, number], s: [number, number, number], m: pc.StandardMaterial) => prim('cone', n, p, pos, s, m);
+
+const floorMat = material('#0a4a58'), plantMat = material('#178a6b', .3), glowMat = material('#63f4d8', 2),
+  plantFoodMat = material('#a4ff79', 2.2), meatMat = material('#ff7a6b', 1.6), predMat = material('#d95765', .45),
+  playerMat = material('#37c9c4', .55, .94), nucleusMat = material('#d8fff2', 1.3), boneMat = material('#f4ecd8', .25),
+  eyeMat = material('#ffffff', .7), pupilMat = material('#06222e', .2), mateMat = material('#f28ac2', .8, .94),
+  bubbleMat = material('#bffcff', .9, .35), rayMat = material('#9ff5e4', 1.2, .07);
+
+/* ---------- Welt: Meeresboden, Kelp, Lichtstrahlen, Plankton ---------- */
+prim('box', 'Seabed', app.root, [0, -5.8, 0], [110, 1, 110], floorMat);
+for (let i = 0; i < 26; i++) sphere('Sand mound', app.root, [rand(-38, 38), -5.5, rand(-38, 38)], [rand(2, 6), .7, rand(2, 6)], material('#11626b'));
+const kelps: { e: pc.Entity; phase: number }[] = [];
+for (let i = 0; i < 60; i++) {
+  const x = rand(-40, 40), z = rand(-40, 40), h = rand(1.2, 4.4);
+  const stem = sphere('Kelp', app.root, [x, -5 + h * .4, z], [.13, h, .13], plantMat);
+  sphere('Kelp crown', app.root, [x, -5 + h * .85, z], [.5, .34, .5], glowMat);
+  kelps.push({ e: stem, phase: rand(0, 6) });
+}
+for (let i = 0; i < 7; i++) {
+  const ray = cone('Light ray', app.root, [rand(-30, 30), 7, rand(-30, 30)], [rand(3, 6), 26, rand(3, 6)], rayMat);
+  ray.setEulerAngles(180, 0, rand(-9, 9));
+}
+const plankton: pc.Entity[] = [];
+for (let i = 0; i < 110; i++) plankton.push(sphere('Plankton', app.root, [rand(-42, 42), rand(-4, 9), rand(-42, 42)], [.035, .035, .035], glowMat));
+const bubbles: pc.Entity[] = [];
+for (let i = 0; i < 36; i++) { const s = rand(.06, .2); bubbles.push(sphere('Bubble', app.root, [rand(-36, 36), rand(-5, 8), rand(-36, 36)], [s, s, s], bubbleMat)); }
+
+/* ---------- Spielerzelle mit sichtbaren Mutations-Teilen ---------- */
+function buildCell(mat: pc.StandardMaterial, nucleus: pc.StandardMaterial): pc.Entity {
+  const cell = new pc.Entity('Cell');
+  sphere('Membrane', cell, [0, 0, 0], [.82, .74, .82], mat);
+  sphere('Nucleus', cell, [.1, .08, .05], [.36, .36, .36], nucleus);
+  sphere('Vacuole', cell, [-.36, -.18, .26], [.17, .14, .17], material('#8affd5', .9));
+  sphere('Organelle', cell, [.34, -.24, -.2], [.13, .13, .13], material('#ffe69a', .9));
+  sphere('Organelle', cell, [-.2, .3, -.3], [.11, .11, .11], material('#a5ffe9', .9));
+  app.root.addChild(cell);
+  return cell;
+}
+const player = buildCell(playerMat, nucleusMat);
+const membrane = player.children[0] as pc.Entity;
+
+const cilia: pc.Entity[] = [];
+for (let i = 0; i < 20; i++) cilia.push(sphere('Cilium', player, [0, 0, 0], [.1, .1, .3], glowMat));
+const flagella: pc.Entity[] = [];
+for (let i = -1; i <= 1; i++) {
+  const f = cone('Flagellum', player, [i * .3, 0, -1.05], [.13, 1, .13], glowMat);
+  f.setEulerAngles(-90, 0, i * 14);
+  flagella.push(f);
+}
+const eyes: pc.Entity[] = [];
+for (const side of [-1, 1]) {
+  const eye = new pc.Entity('Eye');
+  eye.setLocalPosition(side * .34, .34, .62);
+  sphere('Eyeball', eye, [0, 0, 0], [.17, .17, .17], eyeMat);
+  sphere('Pupil', eye, [0, .02, .13], [.08, .08, .08], pupilMat);
+  player.addChild(eye);
+  eyes.push(eye);
+}
+const teeth: pc.Entity[] = [];
+for (let i = 0; i < 6; i++) {
+  const a = (i / 5 - .5) * 1.5;
+  const t = cone('Tooth', player, [Math.sin(a) * .42, -.18, .78], [.09, .34, .09], boneMat);
+  t.setEulerAngles(90, 0, 0);
+  teeth.push(t);
+}
+const spikes: pc.Entity[] = [];
+for (let i = 0; i < 12; i++) {
+  const a = i / 12 * Math.PI * 2;
+  const s = cone('Spike', player, [Math.cos(a) * .82, Math.sin(a * 2) * .18, Math.sin(a) * .82], [.13, .55, .13], boneMat);
+  const q = new pc.Quat().setFromAxisAngle(new pc.Vec3(Math.sin(a), 0, -Math.cos(a)), 90);
+  s.setLocalRotation(q);
+  spikes.push(s);
+}
+const shellPlates: pc.Entity[] = [];
+for (let i = 0; i < 10; i++) {
+  const a = i / 10 * Math.PI * 2;
+  const p = sphere('Shell plate', player, [Math.cos(a) * .7, .34, Math.sin(a) * .7], [.3, .14, .3], material('#a9d8d2', .5));
+  shellPlates.push(p);
+}
+const filterRing: pc.Entity[] = [];
+for (let i = 0; i < 10; i++) {
+  const a = i / 10 * Math.PI * 2;
+  filterRing.push(sphere('Filter', player, [Math.cos(a) * .36, Math.sin(a) * .36 - .05, .8], [.09, .09, .09], plantFoodMat));
+}
+
+const mate = buildCell(mateMat, material('#ffe3f4', 1.2));
+mate.enabled = false;
+sphere('Heart', mate, [0, 1.05, 0], [.22, .22, .22], material('#ff6fae', 1.8));
+
+/* ---------- Zustand ---------- */
+const upgrades: Record<UpgradeKey, number> = { speed: 0, jaw: 0, spike: 0, shell: 0, sense: 0, filter: 0 };
+let diet: Diet = 'omnivore';
+let px = 0, pz = 0, vx = 0, vz = 0, yaw = 0;
+let health = 100, energy = 80, growth = 0, dna = 3, generation = 1, population = 18;
+let started = false, paused = false, elapsed = 0, noticeTimer = 0, hudTimer = 0, saveTimer = 0;
+let biteCd = 0, invuln = 0, hurtFlash = 0, shake = 0, mateActive = false, mateX = 0, mateZ = 0, heartTimer = 0;
+const playerSize = () => clamp(.78 + (generation - 1) * .14 + growth / 420, .78, 1.9);
+const stageName = () => ['URZELLE', 'VIELZELLER', 'LARVE', 'MEERESWESEN', 'FAST AN LAND'][clamp(generation - 1, 0, 4)];
+const dietName = () => diet === 'herbivore' ? '🌿 Pflanzenfresser' : diet === 'carnivore' ? '🦷 Fleischfresser' : '🌀 Allesfresser';
+
+function refreshParts(): void {
+  cilia.forEach((c, i) => { c.enabled = i < 8 + upgrades.speed * 4; });
+  flagella.forEach((f, i) => {
+    f.enabled = upgrades.speed > 0;
+    const len = .7 + upgrades.speed * .45;
+    f.setLocalScale(.13, len, .13);
+    f.setLocalPosition((i - 1) * .3, 0, -.8 - len / 2);
+  });
+  eyes.forEach(e => { e.enabled = upgrades.sense > 0; const s = .8 + upgrades.sense * .3; e.setLocalScale(s, s, s); });
+  teeth.forEach(t => { t.enabled = upgrades.jaw > 0; const s = .7 + upgrades.jaw * .35; t.setLocalScale(.09 * s, .34 * s, .09 * s); });
+  spikes.forEach((s, i) => { s.enabled = upgrades.spike > 0 && i < 4 + upgrades.spike * 4; const k = .7 + upgrades.spike * .3; s.setLocalScale(.13 * k, .55 * k, .13 * k); });
+  shellPlates.forEach((p, i) => { p.enabled = upgrades.shell > 0 && i < 4 + upgrades.shell * 3; });
+  filterRing.forEach(f => { f.enabled = upgrades.filter > 0; const s = .8 + upgrades.filter * .3; f.setLocalScale(.09 * s, .09 * s, .09 * s); });
+}
+
+/* ---------- Nahrung, Beute, Räuber ---------- */
+const foods: Food[] = [];
+function spawnFood(f: Food): void {
+  do { f.x = rand(-WORLD, WORLD); f.z = rand(-WORLD, WORLD); } while (Math.hypot(f.x - px, f.z - pz) < 6);
+}
+for (let i = 0; i < 48; i++) {
+  const kind: FoodKind = i < 28 ? 'plant' : 'meat';
+  const e = new pc.Entity(kind);
+  if (kind === 'plant') { sphere('Plant food', e, [0, 0, 0], [.2, .26, .2], plantFoodMat); sphere('Leaf', e, [.14, .16, 0], [.12, .18, .06], plantMat); }
+  else { sphere('Meat', e, [0, 0, 0], [.24, .18, .24], meatMat); sphere('Meat chunk', e, [.16, .1, .08], [.13, .13, .13], material('#ffb3a7', 1.2)); }
+  app.root.addChild(e);
+  const f: Food = { entity: e, kind, x: 0, z: 0, phase: rand(0, 6) };
+  spawnFood(f);
+  foods.push(f);
+}
+const preyColors = ['#ffd97a', '#ffb86b', '#c3f584', '#8ad8ff'];
+const prey: Creature[] = [];
+for (let i = 0; i < 14; i++) {
+  const size = rand(.34, .62);
+  const e = new pc.Entity('Prey cell');
+  sphere('Body', e, [0, 0, 0], [size, size * .85, size * 1.15], material(preyColors[i % 4], .6, .94));
+  sphere('Nucleus', e, [0, .05, .1], [size * .42, size * .42, size * .42], nucleusMat);
+  sphere('Eye', e, [size * .4, size * .4, size * .8], [.07, .07, .07], eyeMat);
+  const tail = cone('Tail', e, [0, 0, -size * 1.5], [.09, size * 1.3, .09], glowMat);
+  tail.setEulerAngles(-90, 0, 0);
+  app.root.addChild(e);
+  prey.push({ entity: e, x: rand(-WORLD, WORLD), z: rand(-WORLD, WORLD), vx: 0, vz: 0, size, hp: 1, phase: rand(0, 6), biteCd: 0 });
+}
+const predators: Creature[] = [];
+for (let i = 0; i < 5; i++) {
+  const e = new pc.Entity('Predator');
+  sphere('Body', e, [0, 0, 0], [.85, .6, 1.15], predMat);
+  sphere('Jaw', e, [0, -.28, .75], [.55, .25, .55], material('#a63a4c', .4));
+  for (const side of [-1, 1]) {
+    sphere('Eye', e, [side * .38, .34, .78], [.15, .15, .15], material('#ffe0bd', 1.4));
+    sphere('Pupil', e, [side * .38, .36, .9], [.07, .07, .07], pupilMat);
+  }
+  for (let t = 0; t < 5; t++) {
+    const tooth = cone('Fang', e, [(t - 2) * .2, -.12, 1.05], [.07, .3, .07], boneMat);
+    tooth.setEulerAngles(90, 0, 0);
+  }
+  for (let s = 0; s < 5; s++) {
+    const spike = cone('Back spike', e, [0, .62, .5 - s * .32], [.12, .45, .12], boneMat);
+    spike.setEulerAngles(-18, 0, 0);
+  }
+  const tail = cone('Tail', e, [0, 0, -1.5], [.2, 1.2, .2], predMat);
+  tail.setEulerAngles(-90, 0, 0);
+  app.root.addChild(e);
+  predators.push({ entity: e, x: rand(-WORLD, WORLD), z: rand(-WORLD, WORLD), vx: 0, vz: 0, size: 1.1, hp: 34, phase: rand(0, 6), biteCd: 0 });
+}
+const ambient: Creature[] = [];
+for (let i = 0; i < 9; i++) {
+  const e = new pc.Entity('Ambient cell');
+  const size = rand(.4, .8);
+  sphere('Body', e, [0, 0, 0], [size, size * .85, size], material(preyColors[(i + 2) % 4], .35, .8));
+  app.root.addChild(e);
+  ambient.push({ entity: e, x: rand(-WORLD, WORLD), z: rand(-WORLD, WORLD), vx: 0, vz: 0, size, hp: 1, phase: rand(0, 6), biteCd: 0 });
+}
+
+/* ---------- Partikel & Sound ---------- */
+const particles: Particle[] = [];
+for (let i = 0; i < 70; i++) {
+  const e = sphere('Particle', app.root, [0, -50, 0], [.09, .09, .09], glowMat);
+  e.enabled = false;
+  particles.push({ entity: e, vx: 0, vy: 0, vz: 0, life: 0 });
+}
+function burst(x: number, z: number, count: number, speed = 2.4): void {
+  let done = 0;
+  for (const p of particles) {
+    if (p.life > 0) continue;
+    const a = rand(0, Math.PI * 2);
+    p.entity.enabled = true;
+    p.entity.setPosition(x, -1.3, z);
+    p.vx = Math.cos(a) * rand(.4, speed); p.vz = Math.sin(a) * rand(.4, speed); p.vy = rand(.6, 2);
+    p.life = rand(.4, .9);
+    if (++done >= count) break;
+  }
+}
+let audio: AudioContext | null = null;
+function tone(freq: number, dur = .12, type: OscillatorType = 'sine', gain = .05): void {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(gain, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + dur);
+}
+
+/* ---------- HUD ---------- */
+function say(message: string): void {
+  const n = $('notice');
+  n.textContent = message;
+  n.classList.add('show');
+  noticeTimer = 2.6;
+}
+function objectiveText(): string {
+  if (mateActive) return '💞 Dein Partner ist da — schwimm zu ihm!';
+  if (growth >= 100) return '💞 Ausgewachsen! Rufe oben deinen Partner.';
+  if (health < 35) return '⚠ Gesundheit niedrig — friss und weiche Räubern aus!';
+  if (energy < 20) return '⚠ Energie fast leer — friss etwas!';
+  if (dna >= 2) return 'Friss weiter — oder mutiere mit 🧬 DNA (Taste E).';
+  return diet === 'herbivore' ? 'Friss grüne Pflanzen und wachse.' : diet === 'carnivore' ? 'Friss Fleisch & kleine Zellen und wachse.' : 'Friss Pflanzen, Fleisch & kleine Zellen.';
+}
+function updateHud(): void {
+  $('health').textContent = String(Math.ceil(health));
+  $('health-bar').style.width = clamp(health, 0, 100) + '%';
+  $('energy').textContent = String(Math.ceil(energy));
+  $('energy-bar').style.width = clamp(energy, 0, 100) + '%';
+  $('growth').textContent = Math.floor(growth) + '%';
+  $('growth-bar').style.width = clamp(growth, 0, 100) + '%';
+  $('dna').textContent = String(dna);
+  $('dna-panel').textContent = String(dna);
+  $('generation').textContent = String(generation);
+  $('population').textContent = String(population);
+  $('stage').textContent = stageName();
+  $('diet').textContent = dietName();
+  $('objective').textContent = objectiveText();
+  document.querySelector('.meter.health')!.classList.toggle('low', health < 30);
+  document.querySelector('.meter.energy')!.classList.toggle('low', energy < 20);
+  const mateBtn = $<HTMLButtonElement>('mate');
+  mateBtn.disabled = growth < 100 || mateActive;
+  mateBtn.textContent = mateActive ? '💞 PARTNER DA!' : growth >= 100 ? '💞 PARTNER RUFEN' : '💞 PARTNER ' + Math.floor(growth) + '%';
+  document.querySelectorAll('.timeline span').forEach((s, i) => s.classList.toggle('on', i <= clamp(generation - 1, 0, 4)));
+  (Object.keys(upgrades) as UpgradeKey[]).forEach(k => {
+    $(k + '-level').textContent = '●'.repeat(upgrades[k]) + '○'.repeat(3 - upgrades[k]) + ' ' + upgrades[k] + '/3';
+    $(k + '-cost').textContent = upgrades[k] >= 3 ? 'MAX' : (upgrades[k] + 1) + ' DNA';
+    document.querySelector<HTMLButtonElement>('[data-mutation="' + k + '"]')!.disabled = upgrades[k] >= 3 || dna < upgrades[k] + 1;
+  });
+}
+
+/* ---------- Speichern ---------- */
+const SAVE_KEY = 'superevolutiongame-v2';
+function save(): void {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ diet, dna, generation, population, growth, upgrades }));
+  } catch { /* Speichern optional */ }
+}
+function load(): boolean {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw) as { diet: Diet; dna: number; generation: number; population: number; growth: number; upgrades: Record<UpgradeKey, number> };
+    diet = s.diet; dna = s.dna; generation = s.generation; population = s.population; growth = clamp(s.growth, 0, 100);
+    (Object.keys(upgrades) as UpgradeKey[]).forEach(k => { upgrades[k] = clamp(s.upgrades[k] ?? 0, 0, 3); });
+    return true;
+  } catch { return false; }
+}
+
+/* ---------- Fressen, Wachstum, Schaden ---------- */
+function gainGrowth(base: number, kind: FoodKind | 'prey'): void {
+  let mult = 1;
+  if (diet === 'herbivore') mult = kind === 'plant' ? 2 : .45;
+  if (diet === 'carnivore') mult = kind === 'plant' ? .45 : 2;
+  if (kind === 'plant') mult *= 1 + upgrades.filter * .35;
+  const before = growth;
+  growth = clamp(growth + base * mult, 0, 100);
+  if (before < 100 && growth >= 100) { say('🎉 Ausgewachsen! Rufe oben deinen Partner 💞'); tone(660, .2); setTimeout(() => tone(880, .25), 140); }
+}
+function maybeDna(chance: number): void {
+  if (Math.random() < chance) { dna++; say('🧬 DNA-Fragment gefunden · +1 DNA (jetzt ' + dna + ')'); tone(990, .15, 'triangle'); }
+}
+function eatFood(f: Food): void {
+  burst(f.x, f.z, 7, 1.8);
+  energy = clamp(energy + (f.kind === 'plant' ? 10 : 14), 0, 100);
+  health = clamp(health + 2, 0, 100);
+  gainGrowth(f.kind === 'plant' ? 4.5 : 5.5, f.kind);
+  maybeDna(.16);
+  tone(f.kind === 'plant' ? 520 : 380, .09, 'triangle', .035);
+  spawnFood(f);
+  updateHud();
+}
+function eatPrey(p: Creature): void {
+  burst(p.x, p.z, 14, 2.6);
+  energy = clamp(energy + 18, 0, 100);
+  health = clamp(health + 5, 0, 100);
+  gainGrowth(9, 'prey');
+  maybeDna(.55);
+  say('🦷 Beute gefressen! +' + 'Wachstum');
+  tone(300, .14, 'sawtooth', .04);
+  p.x = rand(-WORLD, WORLD); p.z = rand(-WORLD, WORLD);
+  if (Math.hypot(p.x - px, p.z - pz) < 10) p.x = clamp(px + (p.x > px ? 16 : -16), -WORLD, WORLD);
+  updateHud();
+}
+function hurtPlayer(amount: number, fromX: number, fromZ: number): void {
+  if (invuln > 0) return;
+  const dmg = Math.max(1, amount - upgrades.shell * 3);
+  health = clamp(health - dmg, 0, 100);
+  invuln = .9; hurtFlash = .35; shake = .45;
+  const d = Math.hypot(px - fromX, pz - fromZ) || 1;
+  vx += (px - fromX) / d * 5; vz += (pz - fromZ) / d * 5;
+  burst(px, pz, 10, 2.2);
+  say('🩸 Räuberbiss! −' + Math.round(dmg) + ' Gesundheit');
+  tone(140, .22, 'sawtooth', .06);
+  if (health <= 0) {
+    say('💀 Deine Zelle ist gestorben … ein Nachkomme schwimmt weiter. Wachstum halbiert.');
+    health = 70; energy = 70; growth *= .5; px = 0; pz = 0; vx = 0; vz = 0;
+    predators.forEach(p => { p.x = clamp(p.x + (p.x > 0 ? 14 : -14), -WORLD, WORLD); });
+  }
+  updateHud();
+}
+function bite(): void {
+  if (!started || paused || biteCd > 0) return;
+  biteCd = .45;
+  vx += Math.sin(yaw) * 3.2; vz += Math.cos(yaw) * 3.2;
+  tone(220, .08, 'square', .03);
+  const reach = 2.1 + playerSize() + upgrades.jaw * .3;
+  let best: Creature | null = null, bestD = reach, isPred = false;
+  for (const p of prey) { const d = Math.hypot(p.x - px, p.z - pz); if (d < bestD) { best = p; bestD = d; isPred = false; } }
+  for (const p of predators) { const d = Math.hypot(p.x - px, p.z - pz); if (d < bestD) { best = p; bestD = d; isPred = true; } }
+  if (!best) return;
+  if (!isPred) { eatPrey(best); return; }
+  best.hp -= 7 + upgrades.jaw * 6;
+  const d = Math.hypot(best.x - px, best.z - pz) || 1;
+  best.vx += (best.x - px) / d * 6; best.vz += (best.z - pz) / d * 6;
+  burst(best.x, best.z, 12, 2.6);
+  if (best.hp <= 0) {
+    say('🏆 Räuber besiegt! +3 DNA, Fleisch für alle!');
+    dna += 3; gainGrowth(12, 'meat'); energy = clamp(energy + 20, 0, 100);
+    for (let i = 0; i < 4; i++) { const f = foods[28 + i]; f.x = clamp(best.x + rand(-2, 2), -WORLD, WORLD); f.z = clamp(best.z + rand(-2, 2), -WORLD, WORLD); }
+    best.hp = 34 + generation * 6;
+    best.x = rand(-WORLD, WORLD); best.z = rand(-WORLD, WORLD);
+    tone(520, .2, 'triangle', .06); setTimeout(() => tone(780, .25, 'triangle', .06), 150);
+  } else say('🦷 Biss trifft! Räuber-Gesundheit: ' + Math.ceil(best.hp));
+  updateHud();
+}
+function nextGeneration(): void {
+  generation++;
+  growth = 0; health = 100; energy = 90; dna += 3;
+  population += Math.floor(rand(4, 9));
+  mateActive = false; mate.enabled = false;
+  burst(px, pz, 34, 3.6);
+  say('🎉 Generation ' + generation + ' geboren! +3 DNA — mutiere jetzt deinen Körper 🧬');
+  tone(523, .18, 'triangle', .06);
+  setTimeout(() => tone(659, .18, 'triangle', .06), 150);
+  setTimeout(() => tone(784, .3, 'triangle', .06), 300);
+  $('mutations').classList.remove('hidden');
+  save();
+  updateHud();
+}
+
+/* ---------- Eingaben ---------- */
+const keys: Record<string, boolean> = {};
+let joyX = 0, joyZ = 0, joyPointer: number | null = null;
+let mouseSteer = false, mouseX = 0, mouseY = 0, touchBoost = false;
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  if (e.key === ' ') bite();
+  if (e.key.toLowerCase() === 'e') $('mutations').classList.toggle('hidden');
+  if (e.key.toLowerCase() === 'p' || e.key === 'Escape') togglePause();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; joyX = 0; joyZ = 0; mouseSteer = false; touchBoost = false; });
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') { mouseSteer = true; mouseX = e.clientX; mouseY = e.clientY; }
+});
+canvas.addEventListener('pointermove', e => { if (mouseSteer) { mouseX = e.clientX; mouseY = e.clientY; } });
+window.addEventListener('pointerup', () => { mouseSteer = false; });
+const joystick = $('joystick'), stick = $('stick');
+function setJoy(e: PointerEvent): void {
+  const r = joystick.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const max = 40, d = Math.hypot(dx, dy) || 1;
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  joyX = dx / max; joyZ = dy / max;
+  stick.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+joystick.addEventListener('pointerdown', e => { joyPointer = e.pointerId; joystick.setPointerCapture(e.pointerId); setJoy(e); });
+joystick.addEventListener('pointermove', e => { if (joyPointer === e.pointerId) setJoy(e); });
+const releaseJoy = (e: PointerEvent) => { if (joyPointer === e.pointerId) { joyPointer = null; joyX = 0; joyZ = 0; stick.style.transform = 'translate(0,0)'; } };
+joystick.addEventListener('pointerup', releaseJoy);
+joystick.addEventListener('pointercancel', releaseJoy);
+$('bite').addEventListener('pointerdown', e => { e.preventDefault(); bite(); });
+$('boost').addEventListener('pointerdown', e => { e.preventDefault(); touchBoost = true; });
+$('boost').addEventListener('pointerup', () => { touchBoost = false; });
+$('boost').addEventListener('pointercancel', () => { touchBoost = false; });
+
+function togglePause(): void {
+  if (!started) return;
+  paused = !paused;
+  $('pause').textContent = paused ? '▶' : 'Ⅱ';
+  if (paused) say('⏸ Pause');
+}
+$('pause').addEventListener('click', togglePause);
+$('evolve').addEventListener('click', () => $('mutations').classList.toggle('hidden'));
+$('close-mutations').addEventListener('click', () => $('mutations').classList.add('hidden'));
+$('mate').addEventListener('click', () => {
+  if (growth < 100 || mateActive) return;
+  const a = rand(0, Math.PI * 2);
+  mateX = clamp(px + Math.cos(a) * 20, -WORLD, WORLD);
+  mateZ = clamp(pz + Math.sin(a) * 20, -WORLD, WORLD);
+  mate.enabled = true;
+  mateActive = true;
+  say('💞 Partner gerufen! Folge dem rosa Punkt auf dem Radar.');
+  tone(880, .2, 'sine', .05); setTimeout(() => tone(1174, .25, 'sine', .05), 160);
+  updateHud();
+});
+document.querySelectorAll<HTMLButtonElement>('.mutation').forEach(button => {
+  button.addEventListener('click', () => {
+    const k = button.dataset.mutation as UpgradeKey;
+    const cost = upgrades[k] + 1;
+    if (upgrades[k] >= 3 || dna < cost) return;
+    dna -= cost;
+    upgrades[k]++;
+    refreshParts();
+    burst(px, pz, 18, 2.8);
+    const names: Record<UpgradeKey, string> = {
+      speed: '⚡ Geißel gewachsen — du schwimmst schneller!',
+      jaw: '🦷 Kiefer gewachsen — Biss wird stärker!',
+      spike: '🦔 Stacheln gewachsen — Räuber verletzen sich!',
+      shell: '⬡ Schutzmembran dicker — weniger Schaden!',
+      sense: '👁 Augen gewachsen — Futter wird angezogen!',
+      filter: '🌀 Filtermund gewachsen — Pflanzen nähren mehr!',
+    };
+    say(names[k]);
+    tone(740, .16, 'triangle', .05);
+    save();
+    updateHud();
+  });
+});
+$('reset').addEventListener('click', () => {
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* egal */ }
+  location.reload();
+});
+document.querySelectorAll<HTMLButtonElement>('[data-diet]').forEach(button => {
+  button.addEventListener('click', () => {
+    diet = button.dataset.diet as Diet;
+    $('start').style.display = 'none';
+    started = true;
+    audio = new AudioContext();
+    say(dietName() + ' — friss dich groß! 🦠');
+    save();
+    updateHud();
+  });
+});
+
+/* ---------- Radar ---------- */
+const radar = $<HTMLCanvasElement>('radar');
+const rctx = radar.getContext('2d')!;
+function drawRadar(): void {
+  const c = 56, scale = 52 / WORLD;
+  rctx.clearRect(0, 0, 112, 112);
+  rctx.strokeStyle = 'rgba(112,221,214,.25)';
+  for (const r of [18, 36, 52]) { rctx.beginPath(); rctx.arc(c, c, r, 0, Math.PI * 2); rctx.stroke(); }
+  const sweep = elapsed * 1.4 % (Math.PI * 2);
+  rctx.strokeStyle = 'rgba(95,242,210,.5)';
+  rctx.beginPath(); rctx.moveTo(c, c); rctx.lineTo(c + Math.cos(sweep) * 52, c + Math.sin(sweep) * 52); rctx.stroke();
+  rctx.save();
+  rctx.beginPath(); rctx.arc(c, c, 53, 0, Math.PI * 2); rctx.clip();
+  const dot = (x: number, z: number, color: string, r: number) => {
+    rctx.fillStyle = color;
+    rctx.beginPath();
+    rctx.arc(c + (x - px) * scale, c + (z - pz) * scale, r, 0, Math.PI * 2);
+    rctx.fill();
+  };
+  for (const f of foods) if (Math.hypot(f.x - px, f.z - pz) < WORLD) dot(f.x, f.z, f.kind === 'plant' ? 'rgba(164,255,121,.75)' : 'rgba(255,122,107,.85)', 2);
+  for (const p of prey) dot(p.x, p.z, '#ffd97a', 2.6);
+  for (const p of predators) dot(p.x, p.z, '#ff4d6d', 3.6);
+  if (mateActive) dot(mateX, mateZ, '#ff9ed2', 4.4);
+  dot(px, pz, '#ffffff', 3.4);
+  rctx.restore();
+}
+
+/* ---------- Haupt-Loop ---------- */
+let camX = 0, camZ = 0;
+app.on('update', (dt: number) => {
+  const step = Math.min(dt, .04);
+  elapsed += step;
+  /* Umgebung lebt auch im Startbildschirm */
+  kelps.forEach(k => k.e.setEulerAngles(0, 0, Math.sin(elapsed * .8 + k.phase) * 7));
+  bubbles.forEach((b, i) => {
+    const p = b.getPosition();
+    b.setPosition(p.x + Math.sin(elapsed + i) * step * .3, p.y + step * .55, p.z);
+    if (p.y > 9) b.setPosition(rand(-36, 36), -5, rand(-36, 36));
+  });
+  plankton.forEach((p, i) => {
+    const pos = p.getPosition();
+    p.setPosition(pos.x + Math.sin(elapsed * .4 + i) * step * .25, pos.y + Math.cos(elapsed * .3 + i) * step * .12, pos.z);
+  });
+  for (const p of particles) {
+    if (p.life <= 0) continue;
+    p.life -= step;
+    const pos = p.entity.getPosition();
+    p.entity.setPosition(pos.x + p.vx * step, pos.y + p.vy * step, pos.z + p.vz * step);
+    if (p.life <= 0) p.entity.enabled = false;
+  }
+  if (!started || paused) {
+    camera.setPosition(Math.sin(elapsed * .12) * 6, 11, 18);
+    camera.lookAt(0, -1.5, 0);
+    player.setPosition(0, -1.3 + Math.sin(elapsed * 2) * .15, 0);
+    player.setEulerAngles(0, elapsed * 24, 0);
+    return;
+  }
+
+  biteCd = Math.max(0, biteCd - step);
+  invuln = Math.max(0, invuln - step);
+  hurtFlash = Math.max(0, hurtFlash - step);
+  shake = Math.max(0, shake - step * 1.6);
+  playerMat.emissiveIntensity = hurtFlash > 0 ? 2.2 : .55;
+
+  /* Steuerung */
+  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joyX;
+  let iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + joyZ;
+  if (mouseSteer) {
+    const dx = mouseX - window.innerWidth / 2, dy = mouseY - window.innerHeight / 2;
+    if (Math.hypot(dx, dy) > 36) { ix = dx / 160; iz = dy / 160; }
+  }
+  const len = Math.hypot(ix, iz);
+  if (len > 1) { ix /= len; iz /= len; }
+  const moving = Math.hypot(ix, iz) > .12;
+  const boosting = (keys.shift || touchBoost) && energy > 2 && moving;
+  const speed = (5 + upgrades.speed * 1.25) * (boosting ? 1.75 : 1) * (energy <= 0 ? .55 : 1);
+  vx += (ix * speed - vx) * Math.min(1, step * 4.2);
+  vz += (iz * speed - vz) * Math.min(1, step * 4.2);
+  px = clamp(px + vx * step, -WORLD, WORLD);
+  pz = clamp(pz + vz * step, -WORLD, WORLD);
+  if (Math.hypot(vx, vz) > .4) {
+    const targetYaw = Math.atan2(vx, vz);
+    let diff = targetYaw - yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    yaw += diff * Math.min(1, step * 7);
+  }
+  const size = playerSize();
+  const pulse = 1 + Math.sin(elapsed * 4.5) * .025;
+  player.setPosition(px, -1.3 + Math.sin(elapsed * 2.2) * .13, pz);
+  player.setEulerAngles(Math.sin(elapsed * 3) * 3, yaw * 180 / Math.PI, clamp(-vx * .8, -9, 9));
+  player.setLocalScale(size * pulse, size * pulse, size * pulse);
+  const squash = 1 + clamp(Math.hypot(vx, vz) / 60, 0, .14);
+  membrane.setLocalScale(.82 / squash, .74 / squash, .82 * squash);
+  cilia.forEach((c, i) => {
+    if (!c.enabled) return;
+    const a = i / 20 * Math.PI * 2 + elapsed * (moving ? 2.4 : .7);
+    const r = .8 + Math.sin(elapsed * 9 + i * 1.7) * .07;
+    c.setLocalPosition(Math.cos(a) * r, Math.sin(elapsed * 5 + i) * .14, Math.sin(a) * r);
+  });
+  if (boosting && Math.random() < .55) burst(px - Math.sin(yaw), pz - Math.cos(yaw), 1, .7);
+
+  /* Energie / Gesundheit */
+  energy = clamp(energy + step * (boosting ? -10 : moving ? -1.1 : 1.6), 0, 100);
+  if (energy <= 0) health = clamp(health - step * 2.2, 0, 100);
+  else if (energy > 45 && invuln <= 0) health = clamp(health + step * .9, 0, 100);
+  if (health <= 0) hurtPlayer(0, px + 1, pz);
+
+  /* Nahrung: Anziehung durch Sensoren, Fressen bei Kontakt */
+  const eatReach = .95 * size + upgrades.sense * .22;
+  for (const f of foods) {
+    const dx = px - f.x, dz = pz - f.z, d = Math.hypot(dx, dz);
+    if (upgrades.sense > 0 && d < 3 + upgrades.sense * 1.6 && d > eatReach) {
+      f.x += dx / d * step * (1.4 + upgrades.sense);
+      f.z += dz / d * step * (1.4 + upgrades.sense);
+    }
+    f.entity.setPosition(f.x, -1.55 + Math.sin(elapsed * 2 + f.phase) * .22, f.z);
+    f.entity.setEulerAngles(0, elapsed * 40 + f.phase * 60, 0);
+    if (d < eatReach) eatFood(f);
+  }
+
+  /* Beute: wandert, flieht, wird gefressen wenn du groß/Stark genug bist */
+  const canEat = (p: Creature) => size + upgrades.jaw * .22 >= p.size + .18;
+  for (const p of prey) {
+    const dx = p.x - px, dz = p.z - pz, d = Math.hypot(dx, dz) || 1;
+    let ax = Math.sin(elapsed * .7 + p.phase) * 1.1, az = Math.cos(elapsed * .6 + p.phase) * 1.1;
+    if (d < 6) { ax += dx / d * 3.4; az += dz / d * 3.4; }
+    p.vx += (ax - p.vx) * Math.min(1, step * 2.4);
+    p.vz += (az - p.vz) * Math.min(1, step * 2.4);
+    p.x = clamp(p.x + p.vx * step, -WORLD, WORLD);
+    p.z = clamp(p.z + p.vz * step, -WORLD, WORLD);
+    p.entity.setPosition(p.x, -1.45 + Math.sin(elapsed * 2.6 + p.phase) * .16, p.z);
+    if (Math.hypot(p.vx, p.vz) > .2) p.entity.setEulerAngles(0, Math.atan2(p.vx, p.vz) * 180 / Math.PI, 0);
+    if (d < eatReach + p.size && canEat(p)) eatPrey(p);
+  }
+  for (const p of ambient) {
+    p.x = clamp(p.x + Math.sin(elapsed * .35 + p.phase) * step * .8, -WORLD, WORLD);
+    p.z = clamp(p.z + Math.cos(elapsed * .3 + p.phase) * step * .8, -WORLD, WORLD);
+    p.entity.setPosition(p.x, -2.1 + Math.sin(elapsed * 1.8 + p.phase) * .25, p.z);
+  }
+
+  /* Räuber: jagen, beißen, verletzen sich an Stacheln */
+  for (const p of predators) {
+    p.biteCd = Math.max(0, p.biteCd - step);
+    const dx = px - p.x, dz = pz - p.z, d = Math.hypot(dx, dz) || 1;
+    let ax = Math.sin(elapsed * .5 + p.phase) * 1.2, az = Math.cos(elapsed * .45 + p.phase) * 1.2;
+    if (d < 14) { const chase = d < 6 ? 3.1 : 2; ax = dx / d * chase; az = dz / d * chase; }
+    p.vx += (ax - p.vx) * Math.min(1, step * 1.8);
+    p.vz += (az - p.vz) * Math.min(1, step * 1.8);
+    p.x = clamp(p.x + p.vx * step, -WORLD, WORLD);
+    p.z = clamp(p.z + p.vz * step, -WORLD, WORLD);
+    p.entity.setPosition(p.x, -1.5 + Math.sin(elapsed * 2.1 + p.phase) * .17, p.z);
+    if (Math.hypot(p.vx, p.vz) > .2) p.entity.setEulerAngles(0, Math.atan2(p.vx, p.vz) * 180 / Math.PI, 0);
+    if (d < 1.45 * size + .55 && p.biteCd <= 0) {
+      p.biteCd = 1.15;
+      if (upgrades.spike > 0) {
+        p.hp -= upgrades.spike * 5;
+        p.vx -= dx / d * 5; p.vz -= dz / d * 5;
+        burst(p.x, p.z, 8, 2.2);
+        say('🦔 Räuber hat sich an deinen Stacheln verletzt!');
+        if (p.hp <= 0) { dna += 2; say('🏆 Räuber an deinen Stacheln gestorben! +2 DNA'); p.hp = 34 + generation * 6; p.x = rand(-WORLD, WORLD); p.z = rand(-WORLD, WORLD); }
+      }
+      hurtPlayer(11 + generation, p.x, p.z);
+    }
+  }
+
+  /* Partner */
+  if (mateActive) {
+    const dx = px - mateX, dz = pz - mateZ, d = Math.hypot(dx, dz) || 1;
+    mateX += dx / d * step * 3.4;
+    mateZ += dz / d * step * 3.4;
+    mate.setPosition(mateX, -1.3 + Math.sin(elapsed * 3) * .16, mateZ);
+    mate.setEulerAngles(0, Math.atan2(dx, dz) * 180 / Math.PI, 0);
+    const ms = size * .96;
+    mate.setLocalScale(ms, ms, ms);
+    heartTimer -= step;
+    if (heartTimer <= 0) { heartTimer = .5; burst(mateX, mateZ, 2, .8); }
+    if (d < 1.5 * size + .4) nextGeneration();
+  }
+
+  /* Kamera folgt, zoomt mit Wachstum heraus */
+  camX += (px - camX) * Math.min(1, step * 2.6);
+  camZ += (pz - camZ) * Math.min(1, step * 2.6);
+  const zoom = 1 + (size - .78) * .55;
+  camera.setPosition(
+    camX + (shake > 0 ? rand(-shake, shake) * .35 : 0),
+    11.5 * zoom,
+    camZ + 17.5 * zoom + (shake > 0 ? rand(-shake, shake) * .35 : 0),
+  );
+  camera.lookAt(camX, -1.6, camZ);
+
+  hudTimer += step;
+  if (hudTimer >= .15) { hudTimer = 0; updateHud(); drawRadar(); }
+  saveTimer += step;
+  if (saveTimer >= 6) { saveTimer = 0; save(); }
+  if (noticeTimer > 0) {
+    noticeTimer -= step;
+    if (noticeTimer <= 0) $('notice').classList.remove('show');
+  }
+});
+app.on('resize', () => { camera.camera!.aspectRatio = canvas.clientWidth / canvas.clientHeight; });
+
+/* ---------- Start ---------- */
+const hadSave = load();
+refreshParts();
+if (hadSave) {
+  $('start').style.display = 'none';
+  started = true;
+  audio = null;
+  const unlockAudio = () => { if (!audio) audio = new AudioContext(); window.removeEventListener('pointerdown', unlockAudio); };
+  window.addEventListener('pointerdown', unlockAudio);
+  setTimeout(() => say('👋 Willkommen zurück, Generation ' + generation + '! ' + dietName()), 400);
+}
+updateHud();
+drawRadar();
+app.start();
