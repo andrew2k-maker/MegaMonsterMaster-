@@ -31,7 +31,10 @@ document.querySelector('#evolve')!.addEventListener('click',()=>document.querySe
 document.querySelector('#close-mutations')!.addEventListener('click',()=>document.querySelector('#mutations')!.classList.add('hidden'));
 document.querySelector('#pause')!.addEventListener('click',()=>{paused=!paused;document.querySelector('#pause')!.textContent=paused?'▶':'Ⅱ';});
 const joystick=document.querySelector<HTMLElement>('#joystick')!,stick=document.querySelector<HTMLElement>('#stick')!;
-let joyX=0,joyZ=0,joyPointer:number|null=null;let touchStartX=0,touchStartY=0;\ncanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){joyPointer=e.pointerId;touchStartX=e.clientX;touchStartY=e.clientY;canvas.setPointerCapture(e.pointerId);}});\ncanvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&joyPointer===e.pointerId){joyX=Math.max(-1,Math.min(1,(e.clientX-touchStartX)/55));joyZ=Math.max(-1,Math.min(1,(e.clientY-touchStartY)/55));}});\nconst stopCanvasTouch=(e:PointerEvent)=>{if(joyPointer===e.pointerId){joyPointer=null;joyX=0;joyZ=0;}};canvas.addEventListener('pointerup',stopCanvasTouch);canvas.addEventListener('pointercancel',stopCanvasTouch);
+let joyX=0,joyZ=0,joyPointer:number|null=null;let touchStartX=0,touchStartY=0;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){joyPointer=e.pointerId;touchStartX=e.clientX;touchStartY=e.clientY;canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&joyPointer===e.pointerId){joyX=Math.max(-1,Math.min(1,(e.clientX-touchStartX)/55));joyZ=Math.max(-1,Math.min(1,(e.clientY-touchStartY)/55));}});
+const stopCanvasTouch=(e:PointerEvent)=>{if(joyPointer===e.pointerId){joyPointer=null;joyX=0;joyZ=0;}};canvas.addEventListener('pointerup',stopCanvasTouch);canvas.addEventListener('pointercancel',stopCanvasTouch);
 function setJoy(e:PointerEvent){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=38,d=Math.hypot(dx,dy)||1;if(d>max){dx=dx/d*max;dy=dy/d*max;}joyX=dx/max;joyZ=dy/max;stick.style.transform='translate('+dx+'px,'+dy+'px)';}
 joystick.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);setJoy(e);});
 joystick.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)setJoy(e);});
