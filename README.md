@@ -2,12 +2,6 @@
 
 Ein eigenständiges 3D-Monster-RPG für den Browser: klassisches Abenteuergefühl mit Heimatort, Rivalität, Regionen und großen Entdeckungen – verbunden mit postapokalyptischer Erkundung, taktischen Kreaturenkämpfen und kreativem Basisbau.
 
-## SuperEvolutionGame — Zellphase
-Eigenständiges Evolutions-Browserspiel (Urzelle im Urmeer: fressen, wachsen,
-DNA sammeln, mutieren, Partner finden). Live spielen:
-https://andrew2k-maker.github.io/MegaMonsterMaster-/superspore.html
-Details, Dateien und Regeln für andere KIs: [docs/SUPEREVOLUTIONGAME.md](docs/SUPEREVOLUTIONGAME.md)
-
 ## Aktueller Prototyp
 - PlayCanvas Engine + TypeScript + Vite
 - Third-Person-Kamera
