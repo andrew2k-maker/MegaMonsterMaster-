@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#071522"/>
+  <title>ORBITAL — Kolonie-Manager</title>
+</head>
+<body>
+  <div id="orbital-app">
+    <canvas id="orbital-canvas" aria-label="3D-Weltraumkolonie"></canvas>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◈</span><div><strong>ORBITAL</strong><small>FRONTIER COLONY // SEKTOR 07</small></div></div>
+      <div class="resources">
+        <div><small>CREDITS</small><b id="credits">2.500</b></div>
+        <div><small>ENERGIE</small><b id="energy">120</b></div>
+        <div><small>SAUERSTOFF</small><b id="oxygen">80</b></div>
+        <div><small>BEVÖLKERUNG</small><b id="population">12 / 30</b></div>
+        <div><small>TAG</small><b id="day">01</b></div>
+      </div>
+      <button id="pause" class="pause-button">Ⅱ PAUSE</button>
+    </header>
+    <aside class="left-panel">
+      <div class="panel-heading"><span>BAUMENÜ</span><small>SEKTOR-PLANUNG</small></div>
+      <p class="hint">Gebäude wählen und auf ein freies Rasterfeld setzen.</p>
+      <div id="build-list" class="build-list"></div>
+      <div class="panel-footer"><span class="status-dot"></span> BAUSYSTEM ONLINE</div>
+    </aside>
+    <aside class="right-panel">
+      <div class="panel-heading"><span>KOLONIESTATUS</span><small>LIVE</small></div>
+      <div class="status-line"><span>Strombilanz</span><b id="power-balance">+0 / min</b></div>
+      <div class="meter"><i id="power-meter"></i></div>
+      <div class="status-line"><span>O₂-Produktion</span><b id="oxygen-balance">+0 / min</b></div>
+      <div class="meter cyan"><i id="oxygen-meter"></i></div>
+      <div class="status-line"><span>Kolonie-Moral</span><b id="morale">86%</b></div>
+      <div class="meter green"><i style="width:86%"></i></div>
+      <div class="mission"><small>AKTUELLES ZIEL</small><strong>Eine autarke Kolonie errichten</strong><p>Baue ein Kraftwerk und eine Sauerstoffanlage, um die Lebenserhaltung zu sichern.</p><div id="objective-progress">0 / 2 Systeme errichtet</div></div>
+      <div class="event-log"><small>EREIGNISPROTOKOLL</small><div id="log">22:00 · Kolonie-Kern online.</div></div>
+    </aside>
+    <footer class="bottom-bar"><span id="selection-label">Kein Gebäude ausgewählt</span><span>LINKSKLICK: BAUEN · RECHTSKLICK: ABBRUCH · WHEEL: ZOOM · Q / E: DREHEN</span><button id="clear-selection">AUSWAHL AUFHEBEN</button></footer>
+    <div id="toast" class="toast"></div>
+    <div id="inspect" class="inspect hidden"></div>
+  </div>
+  <script type="module" src="/src/orbital.ts"></script>
+</body>
+</html>
