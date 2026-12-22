@@ -28,6 +28,7 @@ function collect(index:number){const f=foods[index];const pos=f.getPosition();f.
 function divide(){if(mass<100)return;generation++;mass=48;energy=85;population+=Math.floor(4+Math.random()*5);dna+=2;player.setLocalScale(1.05,1.05,1.05);say('ZELLTEILUNG! Generation '+generation+' · +2 DNA · Population wächst');updateHud();}
 document.querySelectorAll<HTMLButtonElement>('.mutation').forEach(button=>button.addEventListener('click',()=>{const k=button.dataset.mutation as keyof typeof upgrades;if(dna<1){say('Noch nicht genug DNA. Sammle weitere Nährstoffe und entwickle dich.');return;}if(upgrades[k]>=3){say('Diese Mutation ist bereits maximiert.');return;}dna--;upgrades[k]++;if(k==='speed')say('Geißel verstärkt – deine Zelle schwimmt schneller.');if(k==='sense')say('Sensoren verbessert – Nährstoffe werden früher erkannt.');if(k==='shell')say('Membran verstärkt – du bist widerstandsfähiger.');updateHud();}));
 
+document.querySelector('#evolve')!.addEventListener('click',()=>document.querySelector('#mutations')!.classList.toggle('hidden'));
 document.querySelector('#close-mutations')!.addEventListener('click',()=>document.querySelector('#mutations')!.classList.add('hidden'));
 document.querySelector('#pause')!.addEventListener('click',()=>{paused=!paused;document.querySelector('#pause')!.textContent=paused?'▶':'Ⅱ';});
 const joystick=document.querySelector<HTMLElement>('#joystick')!,stick=document.querySelector<HTMLElement>('#stick')!;
